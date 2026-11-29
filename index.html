@@ -2935,289 +2935,303 @@ const ThemeIcon = ({ size = 18, className = "" }) => a.jsxs("svg", {
   ]
 });
 
-window.SRINOOS_THEME_PRESETS = [
-  {
-    id: "modern-saas",
-    name: "Modern SaaS",
-    tag: "Modern SaaS",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#f8fafc",
-    cardColor: "#ffffff",
-    headerColor: "#ffffff",
-    primaryColor: "#4f46e5",
-    secondaryColor: "#7c3aed",
-    accentColor: "#6366f1",
-    textColor: "#0f172a",
-    mutedTextColor: "#475569",
-    navColor: "#ffffff",
-    borderColor: "#e2e8f0",
-    borderRadius: "14px",
-    shadowStyle: "0 4px 20px -2px rgba(15, 23, 42, 0.06)",
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    description: "Clean modern SaaS workspace with crisp indigo primaries, airy cards, and balanced elevation.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#0b1120",
-      cardColor: "#111827",
-      headerColor: "#0f172a",
-      navColor: "#090f1d",
-      textColor: "#f8fafc",
-      mutedTextColor: "#94a3b8",
-      borderColor: "#1e293b",
-      shadowStyle: "0 10px 30px -6px rgba(0, 0, 0, 0.45)"
+window.SRINOOS_THEME_STUDIO = (() => {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  const hexToRgb = hex => {
+    let h = String(hex || "").trim().replace(/^#/, "");
+    if (h.length === 3) h = h.split("").map(c => c + c).join("");
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return { r: 99, g: 102, b: 241 };
+    return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+  };
+
+  const rgbToHex = (r, g, b) => {
+    const toH = n => clamp(Math.round(Number(n) || 0), 0, 255).toString(16).padStart(2, "0");
+    return "#" + toH(r) + toH(g) + toH(b);
+  };
+
+  const hexToHsl = hex => {
+    const { r, g, b } = hexToRgb(hex);
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+      else if (max === gn) h = (bn - rn) / d + 2;
+      else h = (rn - gn) / d + 4;
+      h /= 6;
     }
-  },
-  {
-    id: "premium-minimal",
-    name: "Premium Minimal",
-    tag: "Minimalist",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#ffffff",
-    cardColor: "#fafafa",
-    headerColor: "#ffffff",
-    primaryColor: "#18181b",
-    secondaryColor: "#3f3f46",
-    accentColor: "#52525b",
-    textColor: "#09090b",
-    mutedTextColor: "#52525b",
-    navColor: "#fafafa",
-    borderColor: "#e4e4e7",
-    borderRadius: "10px",
-    shadowStyle: "0 1px 3px rgba(0, 0, 0, 0.05)",
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    description: "Architectural monochrome minimalism with razor-sharp borders and distraction-free surfaces.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#09090b",
-      cardColor: "#121215",
-      headerColor: "#09090b",
-      navColor: "#0c0c0f",
-      primaryColor: "#e4e4e7",
-      secondaryColor: "#a1a1aa",
-      accentColor: "#d4d4d8",
-      textColor: "#fafafa",
-      mutedTextColor: "#a1a1aa",
-      borderColor: "#27272a",
-      shadowStyle: "0 6px 24px rgba(0, 0, 0, 0.5)"
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  };
+
+  const hslToHex = (h, s, l) => {
+    const hn = ((Number(h) % 360) + 360) % 360 / 360;
+    const sn = clamp(Number(s) || 0, 0, 100) / 100;
+    const ln = clamp(Number(l) || 0, 0, 100) / 100;
+    if (sn === 0) { const v = Math.round(ln * 255); return rgbToHex(v, v, v); }
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+    const p = 2 * ln - q;
+    return rgbToHex(hue2rgb(p, q, hn + 1/3) * 255, hue2rgb(p, q, hn) * 255, hue2rgb(p, q, hn - 1/3) * 255);
+  };
+
+  const getLuminance = hex => {
+    const { r, g, b } = hexToRgb(hex);
+    const a = [r, g, b].map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  };
+
+  const getContrastRatio = (fgHex, bgHex) => {
+    const l1 = getLuminance(fgHex);
+    const l2 = getLuminance(bgHex);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    return Math.round(ratio * 100) / 100;
+  };
+
+  const getComplementaryPalette = baseHex => {
+    const { h, s, l } = hexToHsl(baseHex);
+    return {
+      primary: baseHex,
+      complementary: hslToHex((h + 180) % 360, clamp(s, 35, 90), clamp(l, 35, 60)),
+      analogous1: hslToHex((h + 28) % 360, clamp(s, 40, 90), clamp(l, 40, 62)),
+      analogous2: hslToHex((h + 332) % 360, clamp(s, 40, 90), clamp(l, 40, 62)),
+      tint: hslToHex(h, clamp(s, 20, 70), 95),
+      shade: hslToHex(h, clamp(s, 25, 75), 18)
+    };
+  };
+
+  const makeTemplate = (id, name, tag, mode, bg, card, nav, header, primary, secondary, text, muted, border, radius, shadow, font, desc, alt) => ({
+    id, name, tag, mode,
+    supportsModeSwitch: !!alt,
+    bgColor: bg,
+    cardColor: card,
+    navColor: nav,
+    headerColor: header,
+    modalColor: card,
+    dropdownColor: card,
+    tableBg: card,
+    tableHeaderBg: mode === "dark" ? bg : nav,
+    tableAltRowBg: mode === "dark" ? "rgba(255,255,255,0.02)" : "rgba(15,23,42,0.02)",
+    inputBg: mode === "dark" ? bg : "#ffffff",
+    primaryColor: primary,
+    secondaryColor: secondary,
+    accentColor: secondary,
+    buttonTextColor: getContrastRatio("#ffffff", primary) >= 4.5 ? "#ffffff" : "#09090b",
+    destructiveColor: "#ef4444",
+    successColor: "#10b981",
+    warningColor: "#f59e0b",
+    textColor: text,
+    headingColor: text,
+    sidebarTextColor: mode === "dark" ? "#e2e8f0" : text,
+    mutedTextColor: muted,
+    placeholderColor: muted,
+    linkColor: primary,
+    borderColor: border,
+    borderRadius: radius,
+    buttonRadius: "10px",
+    inputRadius: "10px",
+    sidebarWidth: "248px",
+    baseFontSize: "14px",
+    headingWeight: "800",
+    lineHeight: "1.5",
+    letterSpacing: "-0.01em",
+    shadowStyle: shadow,
+    fontFamily: font,
+    bgGradient: "",
+    description: desc,
+    altVariant: alt || null
+  });
+
+  const TEMPLATES = [
+    makeTemplate("modern-saas", "Modern SaaS", "SaaS Flagship", "light", "#f8fafc", "#ffffff", "#ffffff", "#ffffff", "#4f46e5", "#7c3aed", "#0f172a", "#475569", "#e2e8f0", "14px", "0 4px 20px -2px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif", "Crisp indigo-violet SaaS workspace with airy cards and balanced elevation.", { mode: "dark", bgColor: "#0b1120", cardColor: "#111827", navColor: "#090f1d", headerColor: "#0f172a", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e293b" }),
+    makeTemplate("premium-minimal", "Premium Minimal", "Minimalist", "light", "#ffffff", "#fafafa", "#fafafa", "#ffffff", "#18181b", "#3f3f46", "#09090b", "#52525b", "#e4e4e7", "10px", "0 1px 3px rgba(0,0,0,0.05)", "'Inter', system-ui, sans-serif", "Architectural monochrome minimalism with razor-sharp borders and distraction-free surfaces.", { mode: "dark", bgColor: "#09090b", cardColor: "#121215", navColor: "#0c0c0f", headerColor: "#09090b", primaryColor: "#e4e4e7", secondaryColor: "#a1a1aa", buttonTextColor: "#09090b", textColor: "#fafafa", headingColor: "#ffffff", mutedTextColor: "#a1a1aa", borderColor: "#27272a" }),
+    makeTemplate("stripe-inspired", "Stripe Inspired", "Fintech Clarity", "light", "#f6f9fc", "#ffffff", "#ffffff", "#ffffff", "#635bff", "#00b4d8", "#0a2540", "#425466", "#e3e8ee", "14px", "0 6px 24px -4px rgba(10,37,64,0.08)", "'Inter', -apple-system, sans-serif", "Signature Stripe blurple accents with pristine slate surfaces and fintech hierarchy.", { mode: "dark", bgColor: "#0a192f", cardColor: "#112240", navColor: "#091529", headerColor: "#0d1b33", primaryColor: "#7a73ff", secondaryColor: "#00d4ff", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e3a5f" }),
+    makeTemplate("linear-inspired", "Linear Inspired", "Linear Dark", "dark", "#080b18", "#0f172a", "#0b0f19", "#0b0f19", "#6366f1", "#8b5cf6", "#ffffff", "#cbd5e1", "#1e293b", "14px", "0 12px 32px -8px rgba(0,0,0,0.55)", "'Inter', system-ui, sans-serif", "Deep obsidian workspace with luminous indigo accents and ultra-crisp 1px borders.", { mode: "light", bgColor: "#f8f9fc", cardColor: "#ffffff", navColor: "#f4f5f8", headerColor: "#ffffff", textColor: "#111827", headingColor: "#0f172a", mutedTextColor: "#4b5563", borderColor: "#e5e7eb" }),
+    makeTemplate("vercel-inspired", "Vercel Inspired", "Geist Mono", "dark", "#000000", "#0a0a0a", "#050505", "#000000", "#ffffff", "#38bdf8", "#fafafa", "#a1a1aa", "#262626", "10px", "0 8px 24px rgba(0,0,0,0.65)", "'Inter', ui-sans-serif, sans-serif", "High-contrast pitch-black Geist design system with razor-crisp surfaces.", { mode: "light", bgColor: "#ffffff", cardColor: "#fafafa", navColor: "#fafafa", headerColor: "#ffffff", primaryColor: "#000000", secondaryColor: "#0070f3", buttonTextColor: "#ffffff", textColor: "#111111", headingColor: "#000000", mutedTextColor: "#52525b", borderColor: "#eaeaea" }),
+    makeTemplate("luxury-executive", "Luxury Executive", "Gold & Slate", "dark", "#0c0a09", "#1c1917", "#141210", "#141210", "#d97706", "#f59e0b", "#fafaf9", "#d6d3d1", "#292524", "16px", "0 14px 36px -8px rgba(0,0,0,0.6)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Executive espresso-obsidian palette with refined warm gold highlights.", { mode: "light", bgColor: "#fafaf9", cardColor: "#ffffff", navColor: "#f5f5f4", headerColor: "#ffffff", primaryColor: "#b45309", secondaryColor: "#d97706", textColor: "#1c1917", headingColor: "#0c0a09", mutedTextColor: "#57534e", borderColor: "#e7e5e4" }),
+    makeTemplate("modern-business", "Modern Business", "Enterprise", "light", "#f1f5f9", "#ffffff", "#ffffff", "#0f172a", "#1d4ed8", "#0284c7", "#0f172a", "#475569", "#cbd5e1", "12px", "0 2px 10px rgba(15,23,42,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif", "High-trust corporate navy and royal blue palette built for financial clarity.", { mode: "dark", bgColor: "#0a1120", cardColor: "#111c33", navColor: "#0c1425", headerColor: "#0d1526", primaryColor: "#3b82f6", secondaryColor: "#38bdf8", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e3a5f" }),
+    makeTemplate("clean-corporate", "Clean Corporate", "Boardroom", "light", "#f8fafc", "#ffffff", "#f1f5f9", "#ffffff", "#0f172a", "#334155", "#0f172a", "#475569", "#dbe2ea", "10px", "0 2px 8px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif", "Structured slate-and-navy corporate UI with disciplined borders and dense data clarity.", { mode: "dark", bgColor: "#0f172a", cardColor: "#1e293b", navColor: "#0b1120", headerColor: "#0f172a", primaryColor: "#38bdf8", secondaryColor: "#60a5fa", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#cbd5e1", borderColor: "#334155" }),
+    makeTemplate("soft-minimal", "Soft Minimal", "Notion Calm", "light", "#fbfbfa", "#ffffff", "#f7f6f3", "#fbfbfa", "#2f3437", "#2383e2", "#37352f", "#6b6a65", "#e9e9e7", "12px", "0 1px 4px rgba(15,15,15,0.04)", "ui-sans-serif, -apple-system, sans-serif", "Warm paper surfaces and calm stone navigation inspired by Notion's editorial clarity.", { mode: "dark", bgColor: "#191919", cardColor: "#202020", navColor: "#1f1f1f", headerColor: "#191919", primaryColor: "#2383e2", secondaryColor: "#529cca", textColor: "#ebeced", headingColor: "#ffffff", mutedTextColor: "#9b9a97", borderColor: "#2f2f2f" }),
+    makeTemplate("glassmorphism", "Glassmorphism", "Frosted Glass", "dark", "#0b1026", "#131b3a", "#0d1430", "#0d1430", "#818cf8", "#38bdf8", "#f8fafc", "#cbd5e1", "#2a3566", "18px", "0 12px 40px -8px rgba(15,23,42,0.65)", "'Inter', system-ui, sans-serif", "Translucent midnight indigo surfaces with luminous sky-violet accents.", { mode: "light", bgColor: "#eef2ff", cardColor: "#ffffff", navColor: "#f5f7ff", headerColor: "#ffffff", primaryColor: "#4f46e5", secondaryColor: "#0284c7", textColor: "#1e1b4b", headingColor: "#1e1b4b", mutedTextColor: "#4338ca", borderColor: "#c7d2fe" }),
+    makeTemplate("material-modern", "Material Modern", "Material 3", "light", "#f5f7fb", "#ffffff", "#eff3fa", "#ffffff", "#1a73e8", "#0b57d0", "#1f1f1f", "#444746", "#d3e3fd", "16px", "0 3px 12px rgba(26,115,232,0.08)", "'Inter', 'Roboto', system-ui, sans-serif", "Google Material 3 inspired tonal surfaces, pill accents, and effortless readability.", { mode: "dark", bgColor: "#111318", cardColor: "#1b1f27", navColor: "#161920", headerColor: "#161920", primaryColor: "#8ab4f8", secondaryColor: "#669df6", buttonTextColor: "#09090b", textColor: "#e3e3e3", headingColor: "#ffffff", mutedTextColor: "#c4c7c5", borderColor: "#2d333f" }),
+    makeTemplate("elegant-neutral", "Elegant Neutral", "Ramp Stone", "light", "#f7f7f5", "#ffffff", "#f2f1ed", "#ffffff", "#1f2937", "#059669", "#111827", "#525252", "#e5e5e0", "12px", "0 2px 10px rgba(0,0,0,0.04)", "'Inter', system-ui, sans-serif", "Warm neutral stone palette with subtle emerald financial accents inspired by Ramp.", { mode: "dark", bgColor: "#141413", cardColor: "#1d1d1b", navColor: "#181816", headerColor: "#181816", primaryColor: "#10b981", secondaryColor: "#34d399", textColor: "#f5f5f4", headingColor: "#ffffff", mutedTextColor: "#a8a29e", borderColor: "#2e2e2b" }),
+    makeTemplate("professional-blue", "Professional Blue", "Azure Pro", "light", "#f0f7ff", "#ffffff", "#ffffff", "#ffffff", "#0284c7", "#2563eb", "#0c4a6e", "#475569", "#bae6fd", "14px", "0 4px 18px -2px rgba(2,132,199,0.08)", "'Inter', system-ui, sans-serif", "Fresh ocean-azure business interface designed for high clarity across tables and forms.", { mode: "dark", bgColor: "#061523", cardColor: "#0b2239", navColor: "#081a2c", headerColor: "#081a2c", primaryColor: "#38bdf8", secondaryColor: "#60a5fa", buttonTextColor: "#061523", textColor: "#f0f9ff", headingColor: "#ffffff", mutedTextColor: "#bae6fd", borderColor: "#164e63" }),
+    makeTemplate("emerald-business", "Emerald Business", "Jade Growth", "light", "#f0fdf4", "#ffffff", "#ffffff", "#ffffff", "#059669", "#0d9488", "#064e3b", "#3f6257", "#bbf7d0", "14px", "0 4px 18px -2px rgba(5,150,105,0.08)", "'Inter', system-ui, sans-serif", "Vibrant emerald-and-teal financial dashboard optimized for revenue & occupancy KPIs.", { mode: "dark", bgColor: "#04130f", cardColor: "#07231b", navColor: "#051a14", headerColor: "#051a14", primaryColor: "#10b981", secondaryColor: "#14b8a6", textColor: "#ecfdf5", headingColor: "#ffffff", mutedTextColor: "#a7f3d0", borderColor: "#0f3d30" }),
+    makeTemplate("premium-dark", "Premium Dark", "Midnight Cyber", "dark", "#030712", "#0b1120", "#050811", "#050914", "#06b6d4", "#6366f1", "#f8fafc", "#94a3b8", "#1e293b", "16px", "0 14px 36px -8px rgba(0,0,0,0.65)", "'Inter', system-ui, sans-serif", "Pitch-midnight luxury dark theme with luminous cyan-and-indigo accents.", null),
+    makeTemplate("midnight-executive", "Midnight Executive", "Deep Sapphire", "dark", "#070b14", "#0f172a", "#0a101d", "#0a101d", "#3b82f6", "#60a5fa", "#f8fafc", "#94a3b8", "#1e293b", "14px", "0 12px 32px rgba(0,0,0,0.6)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Deep sapphire executive command center with ultra-legible white-on-navy contrast.", null),
+    makeTemplate("modern-purple", "Modern Purple", "Violet Studio", "dark", "#0d0818", "#171029", "#110b20", "#110b20", "#9333ea", "#c084fc", "#faf5ff", "#d8b4fe", "#2e1f4d", "16px", "0 12px 34px rgba(15,5,35,0.65)", "'Inter', system-ui, sans-serif", "Rich amethyst-obsidian SaaS studio theme with glowing violet highlights.", { mode: "light", bgColor: "#faf5ff", cardColor: "#ffffff", navColor: "#f5edff", headerColor: "#ffffff", primaryColor: "#7e22ce", secondaryColor: "#9333ea", textColor: "#2e1065", headingColor: "#1e0744", mutedTextColor: "#6b21a8", borderColor: "#e9d5ff" }),
+    makeTemplate("warm-luxury", "Warm Luxury", "Sand & Espresso", "light", "#faf7f2", "#ffffff", "#f4efe6", "#ffffff", "#9a3412", "#c2410c", "#292524", "#57534e", "#e7dfd3", "16px", "0 4px 20px rgba(120,53,15,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Hospitality-grade warm sand and terracotta palette tailored for luxury coliving brands.", { mode: "dark", bgColor: "#17120e", cardColor: "#231b15", navColor: "#1c1611", headerColor: "#1c1611", primaryColor: "#ea580c", secondaryColor: "#f97316", textColor: "#faf5f0", headingColor: "#ffffff", mutedTextColor: "#d6c7b8", borderColor: "#3a2d23" }),
+    makeTemplate("contemporary-light", "Contemporary Light", "Daylight Crisp", "light", "#f9fafb", "#ffffff", "#ffffff", "#ffffff", "#2563eb", "#4f46e5", "#111827", "#4b5563", "#e5e7eb", "14px", "0 4px 16px -2px rgba(17,24,39,0.05)", "'Inter', system-ui, sans-serif", "Bright, accessible daylight interface built for effortless long operational sessions.", null),
+    makeTemplate("custom-brand-theme", "Custom Brand Theme", "Your Brand", "light", "#f8fafc", "#ffffff", "#ffffff", "#ffffff", "#6366f1", "#ec4899", "#0f172a", "#475569", "#e2e8f0", "16px", "0 4px 20px rgba(99,102,241,0.08)", "'Inter', system-ui, sans-serif", "Starter canvas for building and saving your own fully bespoke Srinoos brand theme.", { mode: "dark", bgColor: "#0a0d1a", cardColor: "#12182b", navColor: "#0d1121", headerColor: "#0d1121", primaryColor: "#818cf8", secondaryColor: "#f472b6", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1f2947" })
+  ];
+
+  const auditThemeContrast = cfg => {
+    if (!cfg) return { score: 100, issues: [], checks: [] };
+    const checks = [
+      { id: "body", label: "Body Text on App Background", fg: cfg.textColor || "#0f172a", bg: cfg.bgColor || "#ffffff", fgKey: "textColor", bgKey: "bgColor" },
+      { id: "card", label: "Heading Text on Card Surface", fg: cfg.headingColor || cfg.textColor || "#0f172a", bg: cfg.cardColor || "#ffffff", fgKey: "headingColor", bgKey: "cardColor" },
+      { id: "sidebar", label: "Sidebar Text on Sidebar Bg", fg: cfg.sidebarTextColor || cfg.textColor || "#0f172a", bg: cfg.navColor || "#ffffff", fgKey: "sidebarTextColor", bgKey: "navColor" },
+      { id: "button", label: "Button Text on Primary Button", fg: cfg.buttonTextColor || "#ffffff", bg: cfg.primaryColor || "#4f46e5", fgKey: "buttonTextColor", bgKey: "primaryColor" },
+      { id: "input", label: "Input Text on Input Bg", fg: cfg.textColor || "#0f172a", bg: cfg.inputBg || cfg.cardColor || "#ffffff", fgKey: "textColor", bgKey: "inputBg" },
+      { id: "muted", label: "Muted Text on Card Surface", fg: cfg.mutedTextColor || "#475569", bg: cfg.cardColor || "#ffffff", fgKey: "mutedTextColor", bgKey: "cardColor" }
+    ].map(c => {
+      const ratio = getContrastRatio(c.fg, c.bg);
+      const level = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : ratio >= 3 ? "AA Large" : "FAIL";
+      return { ...c, ratio, level, pass: ratio >= 4.5 };
+    });
+    const issues = checks.filter(c => !c.pass);
+    const score = Math.round(((checks.length - issues.length) / checks.length) * 100);
+    return { score, issues, checks };
+  };
+
+  const autoFixContrast = cfg => {
+    const next = { ...cfg };
+    const isDark = next.mode === "dark";
+    if (getContrastRatio(next.textColor || "#0f172a", next.bgColor || "#ffffff") < 4.5) {
+      next.textColor = isDark ? "#f8fafc" : "#0f172a";
     }
-  },
-  {
-    id: "professional-business",
-    name: "Professional Business",
-    tag: "Enterprise",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#f1f5f9",
-    cardColor: "#ffffff",
-    headerColor: "#0f172a",
-    primaryColor: "#1d4ed8",
-    secondaryColor: "#0f766e",
-    accentColor: "#2563eb",
-    textColor: "#0f172a",
-    mutedTextColor: "#475569",
-    navColor: "#ffffff",
-    borderColor: "#cbd5e1",
-    borderRadius: "12px",
-    shadowStyle: "0 2px 10px rgba(15, 23, 42, 0.06)",
-    fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
-    description: "High-trust executive corporate palette with strong contrast for financial and operational clarity.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#0a1120",
-      cardColor: "#111c33",
-      headerColor: "#0d1526",
-      navColor: "#0c1425",
-      primaryColor: "#3b82f6",
-      secondaryColor: "#14b8a6",
-      accentColor: "#60a5fa",
-      textColor: "#f8fafc",
-      mutedTextColor: "#94a3b8",
-      borderColor: "#1e3a5f",
-      shadowStyle: "0 8px 28px rgba(0, 0, 0, 0.45)"
+    if (getContrastRatio(next.headingColor || next.textColor, next.cardColor || "#ffffff") < 4.5) {
+      next.headingColor = isDark ? "#ffffff" : "#0f172a";
     }
-  },
-  {
-    id: "stripe-inspired",
-    name: "Stripe-Inspired",
-    tag: "Stripe Design",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#f6f9fc",
-    cardColor: "#ffffff",
-    headerColor: "#ffffff",
-    primaryColor: "#635bff",
-    secondaryColor: "#00d4ff",
-    accentColor: "#7a73ff",
-    textColor: "#0a2540",
-    mutedTextColor: "#425466",
-    navColor: "#ffffff",
-    borderColor: "#e3e8ee",
-    borderRadius: "14px",
-    shadowStyle: "0 6px 24px -4px rgba(10, 37, 64, 0.08)",
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-    description: "Signature Stripe blurple accents paired with crisp slate surfaces and refined fintech typography.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#0a192f",
-      cardColor: "#112240",
-      headerColor: "#0d1b33",
-      navColor: "#091529",
-      primaryColor: "#7a73ff",
-      secondaryColor: "#00d4ff",
-      accentColor: "#9b95ff",
-      textColor: "#f8fafc",
-      mutedTextColor: "#94a3b8",
-      borderColor: "#1e3a5f",
-      shadowStyle: "0 10px 30px rgba(0, 0, 0, 0.45)"
+    if (getContrastRatio(next.sidebarTextColor || next.textColor, next.navColor || "#ffffff") < 4.5) {
+      next.sidebarTextColor = getContrastRatio("#ffffff", next.navColor || "#ffffff") >= 4.5 ? "#f8fafc" : "#0f172a";
     }
-  },
-  {
-    id: "linear-inspired",
-    name: "Linear-Inspired",
-    tag: "Linear Dark",
-    mode: "dark",
-    supportsModeSwitch: true,
-    bgColor: "#080b18",
-    cardColor: "#0f172a",
-    headerColor: "#0b0f19",
-    primaryColor: "#6366f1",
-    secondaryColor: "#8b5cf6",
-    accentColor: "#818cf8",
-    textColor: "#ffffff",
-    mutedTextColor: "#cbd5e1",
-    navColor: "#0b0f19",
-    borderColor: "#1e293b",
-    borderRadius: "14px",
-    shadowStyle: "0 12px 32px -8px rgba(0, 0, 0, 0.55)",
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    description: "Deep obsidian workspace with luminous indigo accents, subtle 1px borders, and ultra-crisp hierarchy.",
-    altVariant: {
-      mode: "light",
-      bgColor: "#f8f9fc",
-      cardColor: "#ffffff",
-      headerColor: "#ffffff",
-      navColor: "#f4f5f8",
-      textColor: "#111827",
-      mutedTextColor: "#4b5563",
-      borderColor: "#e5e7eb",
-      shadowStyle: "0 4px 16px rgba(17, 24, 39, 0.06)"
+    if (getContrastRatio(next.buttonTextColor || "#ffffff", next.primaryColor || "#4f46e5") < 4.5) {
+      next.buttonTextColor = getContrastRatio("#ffffff", next.primaryColor || "#4f46e5") >= getContrastRatio("#09090b", next.primaryColor || "#4f46e5") ? "#ffffff" : "#09090b";
     }
-  },
-  {
-    id: "notion-inspired",
-    name: "Notion-Inspired",
-    tag: "Notion Editorial",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#fbfbfa",
-    cardColor: "#ffffff",
-    headerColor: "#fbfbfa",
-    primaryColor: "#2f3437",
-    secondaryColor: "#0b6e99",
-    accentColor: "#2383e2",
-    textColor: "#37352f",
-    mutedTextColor: "#6b6a65",
-    navColor: "#f7f6f3",
-    borderColor: "#e9e9e7",
-    borderRadius: "10px",
-    shadowStyle: "0 1px 4px rgba(15, 15, 15, 0.05)",
-    fontFamily: "ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-    description: "Warm paper surfaces, calm stone sidebars, and clean document-first editorial readability.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#191919",
-      cardColor: "#202020",
-      headerColor: "#191919",
-      navColor: "#1f1f1f",
-      primaryColor: "#2383e2",
-      secondaryColor: "#529cca",
-      accentColor: "#4dabf7",
-      textColor: "#ebeced",
-      mutedTextColor: "#9b9a97",
-      borderColor: "#2f2f2f",
-      shadowStyle: "0 6px 20px rgba(0, 0, 0, 0.45)"
+    if (getContrastRatio(next.mutedTextColor || "#64748b", next.cardColor || "#ffffff") < 4.5) {
+      next.mutedTextColor = isDark ? "#cbd5e1" : "#475569";
     }
-  },
-  {
-    id: "modern-dashboard",
-    name: "Modern Dashboard",
-    tag: "Analytics Pro",
-    mode: "light",
-    supportsModeSwitch: true,
-    bgColor: "#f0fdf9",
-    cardColor: "#ffffff",
-    headerColor: "#ffffff",
-    primaryColor: "#0d9488",
-    secondaryColor: "#0284c7",
-    accentColor: "#14b8a6",
-    textColor: "#0f172a",
-    mutedTextColor: "#475569",
-    navColor: "#ffffff",
-    borderColor: "#ccfbf1",
-    borderRadius: "16px",
-    shadowStyle: "0 4px 18px -2px rgba(13, 148, 136, 0.08)",
-    fontFamily: "'Inter', system-ui, sans-serif",
-    description: "Vibrant teal-and-sky operational dashboard optimized for KPI cards, occupancy metrics, and tables.",
-    altVariant: {
-      mode: "dark",
-      bgColor: "#041311",
-      cardColor: "#08221e",
-      headerColor: "#061a17",
-      navColor: "#051714",
-      primaryColor: "#14b8a6",
-      secondaryColor: "#38bdf8",
-      accentColor: "#2dd4bf",
-      textColor: "#f0fdfa",
-      mutedTextColor: "#99f6e4",
-      borderColor: "#115e59",
-      shadowStyle: "0 10px 28px rgba(0, 0, 0, 0.5)"
+    if (getContrastRatio(next.textColor, next.inputBg || next.cardColor || "#ffffff") < 4.5) {
+      next.inputBg = isDark ? "#0f172a" : "#ffffff";
     }
-  },
-  {
-    id: "elegant-light",
-    name: "Elegant Light",
-    tag: "Daylight Clarity",
-    mode: "light",
-    supportsModeSwitch: false,
-    bgColor: "#f9fafb",
-    cardColor: "#ffffff",
-    headerColor: "#ffffff",
-    primaryColor: "#2563eb",
-    secondaryColor: "#4f46e5",
-    accentColor: "#3b82f6",
-    textColor: "#111827",
-    mutedTextColor: "#4b5563",
-    navColor: "#ffffff",
-    borderColor: "#e5e7eb",
-    borderRadius: "16px",
-    shadowStyle: "0 4px 16px -2px rgba(17, 24, 39, 0.05)",
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    description: "Bright, airy, accessible daylight interface with sapphire accents and effortless long-session readability."
-  },
-  {
-    id: "premium-dark",
-    name: "Premium Dark",
-    tag: "Midnight Luxury",
-    mode: "dark",
-    supportsModeSwitch: false,
-    bgColor: "#030712",
-    cardColor: "#0b1120",
-    headerColor: "#050914",
-    primaryColor: "#06b6d4",
-    secondaryColor: "#6366f1",
-    accentColor: "#38bdf8",
-    textColor: "#f8fafc",
-    mutedTextColor: "#94a3b8",
-    navColor: "#050811",
-    borderColor: "#1e293b",
-    borderRadius: "16px",
-    shadowStyle: "0 14px 36px -8px rgba(0, 0, 0, 0.65)",
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    description: "Pitch-midnight luxury dark theme with luminous cyan-and-indigo accents and deep layered cards."
+    return next;
+  };
+
+  const DEFAULT_STUDIO_STORE = {
+    customThemes: [],
+    draftTheme: null,
+    versionHistory: [],
+    savedPalettes: [
+      { id: "pal-indigo", name: "Linear Indigo", colors: ["#080b18", "#0f172a", "#6366f1", "#8b5cf6", "#ffffff"] },
+      { id: "pal-stripe", name: "Stripe Blurple", colors: ["#f6f9fc", "#ffffff", "#635bff", "#00b4d8", "#0a2540"] },
+      { id: "pal-emerald", name: "Emerald Growth", colors: ["#f0fdf4", "#ffffff", "#059669", "#0d9488", "#064e3b"] }
+    ],
+    recentColors: ["#4f46e5", "#635bff", "#059669", "#0f172a", "#f8fafc", "#d97706"],
+    assignments: {
+      scope: "GLOBAL", // GLOBAL | SUPER_ADMIN | ALL_OWNERS | SELECTED_OWNERS | TENANT_PANEL
+      selectedOwnerIds: [],
+      overridesByOwner: {},
+      tenantPanelTheme: null,
+      superAdminTheme: null,
+      history: []
+    },
+    branding: {
+      brandName: "Srinoos Coliving",
+      logoUrl: "",
+      sidebarLogoUrl: "",
+      loginLogoUrl: "",
+      faviconUrl: "",
+      loginBg: ""
+    },
+    modeSettings: {
+      allowLight: true,
+      allowDark: true,
+      defaultMode: "dark"
+    }
+  };
+
+  return {
+    TEMPLATES,
+    DEFAULT_STUDIO_STORE,
+    hexToRgb,
+    rgbToHex,
+    hexToHsl,
+    hslToHex,
+    getContrastRatio,
+    getComplementaryPalette,
+    auditThemeContrast,
+    autoFixContrast
+  };
+})();
+
+window.SRINOOS_THEME_PRESETS = window.SRINOOS_THEME_STUDIO.TEMPLATES;
+
+window.getThemeStudioStore = () => {
+  const def = window.SRINOOS_THEME_STUDIO.DEFAULT_STUDIO_STORE;
+  try {
+    const dbNotices = Ee?.getState?.()?.allDbNotices || [];
+    const rec = dbNotices.find(n => n.id === "saas-theme-studio-store");
+    if (rec?.content) {
+      const parsed = JSON.parse(rec.content);
+      if (parsed && typeof parsed === "object") {
+        return {
+          ...def,
+          ...parsed,
+          assignments: { ...def.assignments, ...(parsed.assignments || {}) },
+          branding: { ...def.branding, ...(parsed.branding || {}) },
+          modeSettings: { ...def.modeSettings, ...(parsed.modeSettings || {}) }
+        };
+      }
+    }
+  } catch(_) {}
+  try {
+    const loc = localStorage.getItem("srinoos_theme_studio_store");
+    if (loc) {
+      const parsed = JSON.parse(loc);
+      if (parsed && typeof parsed === "object") {
+        return {
+          ...def,
+          ...parsed,
+          assignments: { ...def.assignments, ...(parsed.assignments || {}) },
+          branding: { ...def.branding, ...(parsed.branding || {}) },
+          modeSettings: { ...def.modeSettings, ...(parsed.modeSettings || {}) }
+        };
+      }
+    }
+  } catch(_) {}
+  return def;
+};
+
+window.saveThemeStudioStore = async (nextStore) => {
+  const curUser = Ee?.getState?.()?.user;
+  if (curUser && curUser.role && curUser.role !== "SUPER_ADMIN") {
+    throw new Error("Only Super Admin is authorized to modify Theme Studio configurations.");
   }
-];
+  const jsonStr = JSON.stringify(nextStore);
+  try { localStorage.setItem("srinoos_theme_studio_store", jsonStr); } catch(_) {}
+  window.dispatchEvent(new CustomEvent("srinoos_theme_studio_updated", { detail: nextStore }));
+  try {
+    const regN = {
+      id: "saas-theme-studio-store",
+      title: "SaaS Theme Studio Store",
+      date: new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date()),
+      content: jsonStr,
+      owner_id: "acc1"
+    };
+    const curN = Ee.getState().allDbNotices || [];
+    const uNotices = curN.some(x => x.id === "saas-theme-studio-store")
+      ? curN.map(x => x.id === "saas-theme-studio-store" ? regN : x)
+      : [...curN, regN];
+    if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
+    else Ee.setState({ allDbNotices: uNotices });
+    await we.from("notices").upsert([regN], { onConflict: "id" });
+  } catch(err) {
+    console.warn("Theme Studio Supabase sync error:", err);
+  }
+  return nextStore;
+};
 
 window.getGlobalThemeConfig = () => {
   try {
@@ -3228,7 +3242,6 @@ window.getGlobalThemeConfig = () => {
       if (parsed && parsed.primaryColor) return parsed;
     }
   } catch(_) {}
-
   try {
     const local = localStorage.getItem("srinoos_global_theme_config");
     if (local) {
@@ -3236,8 +3249,22 @@ window.getGlobalThemeConfig = () => {
       if (parsed && parsed.primaryColor) return parsed;
     }
   } catch(_) {}
+  return window.SRINOOS_THEME_PRESETS[3]; // Linear Inspired default
+};
 
-  return window.SRINOOS_THEME_PRESETS[4]; // Linear-Inspired default
+window.resolveThemeForRole = (userObj) => {
+  const globalTheme = window.getGlobalThemeConfig();
+  try {
+    const store = window.getThemeStudioStore();
+    const asg = store?.assignments || {};
+    const role = userObj?.role || "";
+    if (role === "SUPER_ADMIN" && asg.superAdminTheme?.primaryColor) return asg.superAdminTheme;
+    if ((role === "OWNER" || role === "MANAGER") && userObj?.id && asg.overridesByOwner?.[userObj.id]?.primaryColor) {
+      return asg.overridesByOwner[userObj.id];
+    }
+    if (role === "TENANT" && asg.tenantPanelTheme?.primaryColor) return asg.tenantPanelTheme;
+  } catch(_) {}
+  return globalTheme;
 };
 
 window.getPreviousThemeConfig = () => {
@@ -3269,33 +3296,44 @@ window.applyGlobalThemeToDOM = (cfg) => {
   const primaryColor = cfg.primaryColor || "#6366f1";
   const secondaryColor = cfg.secondaryColor || cfg.accentColor || "#818cf8";
   const accentColor = cfg.accentColor || secondaryColor;
+  const buttonTextColor = cfg.buttonTextColor || (window.SRINOOS_THEME_STUDIO.getContrastRatio("#ffffff", primaryColor) >= 4.5 ? "#ffffff" : "#09090b");
   const textColor = cfg.textColor || (isDark ? "#ffffff" : "#0f172a");
+  const headingColor = cfg.headingColor || textColor;
+  const sidebarTextColor = cfg.sidebarTextColor || textColor;
   const mutedTextColor = cfg.mutedTextColor || (isDark ? "#cbd5e1" : "#475569");
   const navColor = cfg.navColor || (isDark ? "#0b0f19" : "#ffffff");
+  const inputBg = cfg.inputBg || (isDark ? cardColor : "#ffffff");
+  const tableHeaderBg = cfg.tableHeaderBg || (isDark ? bgColor : navColor);
   const borderColor = cfg.borderColor || (isDark ? "#1e293b" : "#e2e8f0");
   const borderRadius = cfg.borderRadius || "14px";
+  const buttonRadius = cfg.buttonRadius || "10px";
+  const inputRadius = cfg.inputRadius || "10px";
   const shadowStyle = cfg.shadowStyle || (isDark ? "0 10px 30px rgba(0,0,0,0.45)" : "0 4px 16px rgba(15,23,42,0.06)");
   const fontFamily = cfg.fontFamily || "'Inter', system-ui, -apple-system, sans-serif";
+  const baseFontSize = cfg.baseFontSize || "14px";
+  const lineHeight = cfg.lineHeight || "1.5";
+  const letterSpacing = cfg.letterSpacing || "-0.01em";
+  const bgStyleVal = cfg.bgGradient ? cfg.bgGradient : bgColor;
 
-  doc.style.setProperty("--theme-bg", bgColor);
-  doc.style.setProperty("--theme-card", cardColor);
-  doc.style.setProperty("--theme-header", headerColor);
-  doc.style.setProperty("--theme-primary", primaryColor);
-  doc.style.setProperty("--theme-secondary", secondaryColor);
-  doc.style.setProperty("--theme-accent", accentColor);
-  doc.style.setProperty("--theme-text", textColor);
-  doc.style.setProperty("--theme-muted", mutedTextColor);
-  doc.style.setProperty("--theme-nav", navColor);
-  doc.style.setProperty("--theme-border", borderColor);
-  doc.style.setProperty("--theme-radius", borderRadius);
-  doc.style.setProperty("--theme-shadow", shadowStyle);
-  doc.style.setProperty("--theme-font", fontFamily);
+  const vars = {
+    "--theme-bg": bgColor, "--theme-card": cardColor, "--theme-header": headerColor,
+    "--theme-primary": primaryColor, "--theme-secondary": secondaryColor, "--theme-accent": accentColor,
+    "--theme-btn-text": buttonTextColor, "--theme-text": textColor, "--theme-heading": headingColor,
+    "--theme-sidebar-text": sidebarTextColor, "--theme-muted": mutedTextColor, "--theme-nav": navColor,
+    "--theme-input-bg": inputBg, "--theme-table-header": tableHeaderBg, "--theme-border": borderColor,
+    "--theme-radius": borderRadius, "--theme-btn-radius": buttonRadius, "--theme-input-radius": inputRadius,
+    "--theme-shadow": shadowStyle, "--theme-font": fontFamily
+  };
+  Object.entries(vars).forEach(([k, v]) => doc.style.setProperty(k, v));
   doc.style.backgroundColor = bgColor;
   doc.style.color = textColor;
   if (document.body) {
-    document.body.style.backgroundColor = bgColor;
+    document.body.style.background = bgStyleVal;
     document.body.style.color = textColor;
     document.body.style.fontFamily = fontFamily;
+    document.body.style.fontSize = baseFontSize;
+    document.body.style.lineHeight = lineHeight;
+    document.body.style.letterSpacing = letterSpacing;
   }
 
   let styleEl = document.getElementById("srinoos-dynamic-theme-styles");
@@ -3307,12 +3345,10 @@ window.applyGlobalThemeToDOM = (cfg) => {
 
   styleEl.textContent = `
     html, body, #root {
-      background-color: ${bgColor} !important;
+      background: ${bgStyleVal} !important;
       color: ${textColor} !important;
       font-family: ${fontFamily} !important;
     }
-
-    /* Background surfaces across Super Admin, PG Owner Hub, Tenant Panel & Auth screens */
     .bg-slate-50, .bg-slate-50\\/50, .bg-gray-50, .dark\\:bg-slate-950, .dark\\:bg-slate-950\\/60, .bg-slate-950 {
       background-color: ${bgColor} !important;
     }
@@ -3322,13 +3358,12 @@ window.applyGlobalThemeToDOM = (cfg) => {
     aside, nav {
       background-color: ${navColor} !important;
       border-color: ${borderColor} !important;
+      color: ${sidebarTextColor} !important;
     }
     header {
       background-color: ${headerColor} !important;
       border-color: ${borderColor} !important;
     }
-
-    /* Borders & corner radius */
     .border-slate-200, .border-slate-100, .border-gray-200, .dark\\:border-slate-800, .dark\\:border-slate-700 {
       border-color: ${borderColor} !important;
     }
@@ -3338,30 +3373,26 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .shadow-sm, .shadow-md {
       box-shadow: ${shadowStyle} !important;
     }
-
-    /* Primary Brand Buttons & Interactive Accents */
     .app-theme-button-primary, .bg-indigo-600, .bg-purple-600 {
       background: linear-gradient(135deg, ${primaryColor}, ${secondaryColor}) !important;
-      color: ${primaryColor === "#e4e4e7" ? "#09090b" : "#ffffff"} !important;
+      color: ${buttonTextColor} !important;
+      border-radius: ${buttonRadius} !important;
     }
     .text-indigo-600, .text-purple-600, .dark\\:text-indigo-400, .dark\\:text-purple-400 {
       color: ${accentColor} !important;
     }
-
-    /* Tables & data displays */
     table thead, thead tr {
-      background-color: ${isDark ? bgColor : navColor} !important;
+      background-color: ${tableHeaderBg} !important;
       border-color: ${borderColor} !important;
     }
     table tbody tr {
       border-color: ${borderColor} !important;
     }
-
-    /* Inputs, selects, dropdowns & modals */
     input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), textarea, select {
-      background-color: ${isDark ? cardColor : "#ffffff"} !important;
+      background-color: ${inputBg} !important;
       color: ${textColor} !important;
       border-color: ${borderColor} !important;
+      border-radius: ${inputRadius} !important;
     }
     input:focus, textarea:focus, select:focus {
       border-color: ${primaryColor} !important;
@@ -3371,53 +3402,26 @@ window.applyGlobalThemeToDOM = (cfg) => {
       background-color: ${cardColor} !important;
       color: ${textColor} !important;
     }
-
-    /* High-contrast readability across all panels */
-    ${isDark ? `
-      h1, h2, h3, h4, h5, h6, .text-slate-900, .text-slate-800, .dark\\:text-white, .dark\\:text-slate-100 {
-        color: ${textColor} !important;
-      }
-      .text-slate-400, .text-gray-400, .text-zinc-400, .text-slate-450, .text-slate-550, .text-slate-500, .text-gray-500 {
-        color: ${mutedTextColor} !important;
-      }
-      .text-slate-300, .text-gray-300, .text-zinc-300, .dark\\:text-slate-300, .dark\\:text-slate-400 {
-        color: #e2e8f0 !important;
-      }
-      .text-slate-600, .text-slate-700 {
-        color: ${mutedTextColor} !important;
-      }
-      th { color: ${textColor} !important; font-weight: 800 !important; }
-      td, label { color: #e2e8f0 !important; }
-      ::placeholder { color: ${mutedTextColor} !important; opacity: 0.85 !important; }
-    ` : `
-      h1, h2, h3, h4, h5, h6, .text-slate-900, .text-slate-800, .dark\\:text-white {
-        color: ${textColor} !important;
-      }
-      .text-slate-400, .text-gray-400, .text-zinc-400, .text-slate-450, .text-slate-500, .text-gray-500, .text-slate-550 {
-        color: ${mutedTextColor} !important;
-      }
-      .text-slate-300, .text-gray-300, .text-zinc-300, .text-slate-200 {
-        color: ${mutedTextColor} !important;
-      }
-      th { color: ${textColor} !important; font-weight: 800 !important; }
-      td, label { color: ${textColor} !important; }
-      ::placeholder { color: ${mutedTextColor} !important; opacity: 0.85 !important; }
-    `}
-
-    /* Keep Live Preview Modal strictly isolated from global overrides */
+    h1, h2, h3, h4, h5, h6, .text-slate-900, .text-slate-800, .dark\\:text-white, .dark\\:text-slate-100 {
+      color: ${headingColor} !important;
+    }
+    .text-slate-400, .text-gray-400, .text-zinc-400, .text-slate-450, .text-slate-500, .text-gray-500, .text-slate-550 {
+      color: ${mutedTextColor} !important;
+    }
+    th { color: ${headingColor} !important; font-weight: 800 !important; }
+    td, label { color: ${textColor} !important; }
+    ::placeholder { color: ${mutedTextColor} !important; opacity: 0.85 !important; }
     [data-theme-preview-sandbox="true"], [data-theme-preview-sandbox="true"] * {
       all: revert-layer;
     }
   `;
 };
 
-window.saveGlobalThemeConfig = async (themeConfig) => {
-  // Enforce Super Admin-only authorization for global theme changes
+window.saveGlobalThemeConfig = async (themeConfig, opts) => {
   const curUser = Ee?.getState?.()?.user;
   if (curUser && curUser.role && curUser.role !== "SUPER_ADMIN") {
     throw new Error("Only Super Admin is authorized to change the global application theme.");
   }
-
   const currentLive = window.getGlobalThemeConfig();
   const cleanPrev = currentLive && currentLive.id !== themeConfig.id
     ? { ...currentLive, previousTheme: undefined }
@@ -3453,8 +3457,22 @@ window.saveGlobalThemeConfig = async (themeConfig) => {
       : [...curN, regN];
     if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
     else Ee.setState({ allDbNotices: uNotices });
-
     await we.from("notices").upsert([regN], { onConflict: "id" });
+
+    // Record version history automatically in Theme Studio Store
+    if (!opts?.skipHistory) {
+      const store = window.getThemeStudioStore();
+      const vEntry = {
+        versionId: "v-" + Date.now(),
+        timestamp: payloadToSave.appliedAt,
+        modifiedBy: payloadToSave.appliedBy,
+        status: "Published",
+        note: opts?.note || ("Published " + payloadToSave.name),
+        theme: { ...payloadToSave, previousTheme: undefined }
+      };
+      const nextStore = { ...store, versionHistory: [vEntry, ...(store.versionHistory || [])].slice(0, 30) };
+      await window.saveThemeStudioStore(nextStore);
+    }
   } catch(err) {
     console.warn("Supabase global theme sync error:", err);
   }
@@ -3467,342 +3485,544 @@ try {
 } catch(_) {}
 
 function SuperAdminThemeManagementConsole() {
-  const { user } = Ee();
+  const { user, rawAccounts = [], accounts = [] } = Ee();
   const isSuperAdmin = !user?.role || user.role === "SUPER_ADMIN";
+  const ownerAccounts = (rawAccounts.length > 0 ? rawAccounts : accounts).filter(ac => ac && ac.role === "OWNER");
+  const studio = window.SRINOOS_THEME_STUDIO;
 
   const [activeTheme, setActiveTheme] = b.useState(() => window.getGlobalThemeConfig());
   const [previousTheme, setPreviousTheme] = b.useState(() => window.getPreviousThemeConfig());
-  const [activeFilter, setActiveFilter] = b.useState("ALL"); // "ALL", "LIGHT", "DARK"
-  const [previewModalTheme, setPreviewModalTheme] = b.useState(null); // Isolated preview only — NEVER mutates live DOM!
-  const [previewVariantMode, setPreviewVariantMode] = b.useState("default"); // "default" or "alt"
-  const [previewScreen, setPreviewScreen] = b.useState("SUPER_ADMIN"); // LOGIN, SUPER_ADMIN, OWNER, TENANT, FINANCE, TENANTS, REPORTS
-  const [confirmApplyTheme, setConfirmApplyTheme] = b.useState(null);
+  const [store, setStore] = b.useState(() => window.getThemeStudioStore());
+
+  // Working Draft Theme (NEVER mutates live app DOM until explicitly Published!)
+  const [draft, setDraft] = b.useState(() => {
+    const st = window.getThemeStudioStore();
+    return st.draftTheme?.primaryColor ? st.draftTheme : window.getGlobalThemeConfig();
+  });
+  const [undoStack, setUndoStack] = b.useState([]);
+  const [redoStack, setRedoStack] = b.useState([]);
+
+  // Studio Workspace Navigation
+  const [studioTab, setStudioTab] = b.useState("overview"); // overview, templates, visual, builder, colors, branding, assign, history, contrast
+  const [builderCat, setBuilderCat] = b.useState("backgrounds"); // backgrounds, typography, buttons, cards, sidebar, tables, forms
+
+  // Templates Library State
+  const [tplFilter, setTplFilter] = b.useState("ALL"); // ALL, LIGHT, DARK, CUSTOM
+  const [tplSearch, setTplSearch] = b.useState("");
+  const [compareIds, setCompareIds] = b.useState([]);
+  const [renamingId, setRenamingId] = b.useState(null);
+  const [renameText, setRenameText] = b.useState("");
+
+  // Interactive Visual Editor & Live Preview State
+  const [previewScreen, setPreviewScreen] = b.useState("SUPER_ADMIN");
+  const [previewDevice, setPreviewDevice] = b.useState("DESKTOP"); // DESKTOP, TABLET, MOBILE
+  const [selectEditMode, setSelectEditMode] = b.useState(!0);
+  const [selectedEl, setSelectedEl] = b.useState("button"); // background, header, sidebar, heading, card, button, table, form
+  const [hoveredEl, setHoveredEl] = b.useState(null);
+
+  // Colour Studio State
+  const [studioColor, setStudioColor] = b.useState(() => activeTheme?.primaryColor || "#6366f1");
+  const [gradStart, setGradStart] = b.useState("#0f172a");
+  const [gradEnd, setGradEnd] = b.useState("#1e1b4b");
+  const [gradAngle, setGradAngle] = b.useState(135);
+  const [newPaletteName, setNewPaletteName] = b.useState("");
+
+  // Assignment & Publishing State
+  const [assignScope, setAssignScope] = b.useState(() => store.assignments?.scope || "GLOBAL");
+  const [assignOwnerIds, setAssignOwnerIds] = b.useState(() => store.assignments?.selectedOwnerIds || []);
+  const [confirmPublish, setConfirmPublish] = b.useState(null); // { theme, scope, note }
+  const [compareVersions, setCompareVersions] = b.useState([]);
   const [isSaving, setIsSaving] = b.useState(!1);
 
   b.useEffect(() => {
-    const handleUpdate = ev => {
+    const onTheme = ev => {
       if (ev?.detail?.primaryColor) {
         setActiveTheme(ev.detail);
         setPreviousTheme(ev.detail.previousTheme || window.getPreviousThemeConfig());
       }
     };
-    window.addEventListener("srinoos_theme_updated", handleUpdate);
-    return () => window.removeEventListener("srinoos_theme_updated", handleUpdate);
+    const onStore = ev => { if (ev?.detail) setStore(ev.detail); };
+    window.addEventListener("srinoos_theme_updated", onTheme);
+    window.addEventListener("srinoos_theme_studio_updated", onStore);
+    return () => {
+      window.removeEventListener("srinoos_theme_updated", onTheme);
+      window.removeEventListener("srinoos_theme_studio_updated", onStore);
+    };
   }, []);
 
-  const resolvePreviewTokens = (theme, variantKey) => {
-    if (!theme) return null;
-    if (variantKey === "alt" && theme.altVariant) {
-      return {
-        ...theme,
-        ...theme.altVariant,
-        id: theme.id + "-" + (theme.altVariant.mode || "alt"),
-        name: theme.name + " (" + (theme.altVariant.mode === "dark" ? "Dark" : "Light") + ")"
+  // Push change onto Undo/Redo stack cleanly (isolated to draft — never mutates live DOM!)
+  const updateDraft = (patch, label) => {
+    setUndoStack(prev => [draft, ...prev].slice(0, 30));
+    setRedoStack([]);
+    setDraft(prev => {
+      const next = typeof patch === "function" ? patch(prev) : { ...prev, ...patch };
+      return next;
+    });
+    if (patch && typeof patch === "object") {
+      const hexVal = Object.values(patch).find(v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v));
+      if (hexVal) {
+        setStore(prev => {
+          const rec = [hexVal, ...(prev.recentColors || []).filter(c => c !== hexVal)].slice(0, 12);
+          return { ...prev, recentColors: rec };
+        });
+      }
+    }
+  };
+
+  const handleUndo = () => {
+    if (!undoStack.length) return;
+    const [last, ...rest] = undoStack;
+    setRedoStack(prev => [draft, ...prev].slice(0, 30));
+    setUndoStack(rest);
+    setDraft(last);
+  };
+
+  const handleRedo = () => {
+    if (!redoStack.length) return;
+    const [next, ...rest] = redoStack;
+    setUndoStack(prev => [draft, ...prev].slice(0, 30));
+    setRedoStack(rest);
+    setDraft(next);
+  };
+
+  const handleToggleDraftMode = targetMode => {
+    if (draft.mode === targetMode) return;
+    if (draft.altVariant && draft.altVariant.mode === targetMode) {
+      const prevDefault = {
+        mode: draft.mode, bgColor: draft.bgColor, cardColor: draft.cardColor, navColor: draft.navColor,
+        headerColor: draft.headerColor, textColor: draft.textColor, headingColor: draft.headingColor,
+        mutedTextColor: draft.mutedTextColor, borderColor: draft.borderColor
       };
+      updateDraft({ ...draft, ...draft.altVariant, altVariant: prevDefault });
+    } else {
+      const isDark = targetMode === "dark";
+      updateDraft({
+        mode: targetMode,
+        bgColor: isDark ? "#080b18" : "#f8fafc",
+        cardColor: isDark ? "#0f172a" : "#ffffff",
+        navColor: isDark ? "#0b0f19" : "#ffffff",
+        headerColor: isDark ? "#0b0f19" : "#ffffff",
+        inputBg: isDark ? "#0f172a" : "#ffffff",
+        textColor: isDark ? "#f8fafc" : "#0f172a",
+        headingColor: isDark ? "#ffffff" : "#0f172a",
+        sidebarTextColor: isDark ? "#e2e8f0" : "#0f172a",
+        mutedTextColor: isDark ? "#cbd5e1" : "#475569",
+        borderColor: isDark ? "#1e293b" : "#e2e8f0"
+      });
     }
-    return theme;
   };
 
-  const openIsolatedPreview = theme => {
-    setPreviewVariantMode("default");
-    setPreviewScreen("SUPER_ADMIN");
-    setPreviewModalTheme(theme);
-  };
-
-  const executeApplyGlobalTheme = async themeToApply => {
-    if (!isSuperAdmin) {
-      z.error("Only Super Admin can change the global application theme.");
-      return;
-    }
-    if (!themeToApply) return;
+  const handleSaveDraftToSupabase = async (customNote) => {
+    if (!isSuperAdmin) { z.error("Only Super Admin can save theme drafts."); return; }
     setIsSaving(!0);
-    const loadId = z.loading("Applying " + themeToApply.name + " across all panels & syncing to Supabase...");
     try {
-      const saved = await window.saveGlobalThemeConfig(themeToApply);
-      setActiveTheme(saved);
-      setPreviousTheme(saved.previousTheme || window.getPreviousThemeConfig());
-      setConfirmApplyTheme(null);
-      setPreviewModalTheme(null);
-      z.dismiss(loadId);
-      z.success("Theme '" + saved.name + "' is now live across Super Admin, PG Owner Hub, Tenant Panel & Login!");
+      const vEntry = {
+        versionId: "draft-" + Date.now(),
+        timestamp: new Date().toISOString(),
+        modifiedBy: user?.email || user?.name || "Super Admin",
+        status: "Draft",
+        note: customNote || ("Saved draft: " + (draft.name || "Custom Theme")),
+        theme: { ...draft }
+      };
+      const nextStore = {
+        ...store,
+        draftTheme: draft,
+        versionHistory: [vEntry, ...(store.versionHistory || [])].slice(0, 30)
+      };
+      await window.saveThemeStudioStore(nextStore);
+      setStore(nextStore);
+      z.success("Draft saved safely to Supabase (live theme unchanged).");
     } catch (err) {
-      z.dismiss(loadId);
-      z.error("Failed to apply theme: " + (err?.message || "Unknown error"));
+      z.error(err?.message || "Failed to save draft.");
     } finally {
       setIsSaving(!1);
     }
   };
 
-  const filteredPresets = b.useMemo(() => {
-    const all = window.SRINOOS_THEME_PRESETS || [];
-    if (activeFilter === "LIGHT") return all.filter(p => p.mode === "light");
-    if (activeFilter === "DARK") return all.filter(p => p.mode === "dark");
-    return all;
-  }, [activeFilter]);
-
-  const defaultTheme = (window.SRINOOS_THEME_PRESETS || [])[4] || (window.SRINOOS_THEME_PRESETS || [])[0];
-  const pv = resolvePreviewTokens(previewModalTheme, previewVariantMode);
-
-  // Isolated realistic screen preview renderer (uses inline styles only — zero side effects on live DOM!)
-  const renderPreviewScreen = (tokens, screen) => {
-    if (!tokens) return null;
-    const isLightBtn = tokens.primaryColor === "#e4e4e7";
-    const btnText = isLightBtn ? "#09090b" : "#ffffff";
-    const cardSt = {
-      backgroundColor: tokens.cardColor,
-      border: "1px solid " + tokens.borderColor,
-      borderRadius: tokens.borderRadius || "14px",
-      boxShadow: tokens.shadowStyle || "none",
-      color: tokens.textColor
+  const handleSaveAsCustomTheme = async (themeObj, customName) => {
+    if (!isSuperAdmin) { z.error("Only Super Admin can save custom themes."); return; }
+    const nm = (customName || themeObj.name || "Custom Theme") + (customName ? "" : " (Custom)");
+    const newCustom = {
+      ...themeObj,
+      id: "custom-" + Date.now(),
+      name: nm,
+      tag: "Custom Saved",
+      isCustom: true,
+      savedAt: new Date().toISOString()
     };
-    const mutedSt = { color: tokens.mutedTextColor };
-    const primaryBtnSt = {
-      background: "linear-gradient(135deg, " + tokens.primaryColor + ", " + (tokens.secondaryColor || tokens.accentColor || tokens.primaryColor) + ")",
-      color: btnText,
-      borderRadius: "10px",
-      border: "none"
-    };
-    const inputSt = {
-      backgroundColor: tokens.mode === "dark" ? tokens.bgColor : "#ffffff",
-      color: tokens.textColor,
-      border: "1px solid " + tokens.borderColor,
-      borderRadius: "10px"
-    };
+    const nextStore = { ...store, customThemes: [newCustom, ...(store.customThemes || [])] };
+    await window.saveThemeStudioStore(nextStore);
+    setStore(nextStore);
+    z.success("Saved '" + nm + "' to Saved Custom Themes!");
+  };
 
-    if (screen === "LOGIN") {
-      return a.jsx("div", {
-        style: { backgroundColor: tokens.bgColor, color: tokens.textColor, minHeight: "420px", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: tokens.fontFamily },
-        children: a.jsxs("div", {
-          style: { ...cardSt, width: "100%", maxWidth: "380px", padding: "28px" },
+  const handleRenameCustomTheme = async (id, nextName) => {
+    if (!nextName.trim()) return;
+    const nextCustom = (store.customThemes || []).map(t => t.id === id ? { ...t, name: nextName.trim() } : t);
+    const nextStore = { ...store, customThemes: nextCustom };
+    await window.saveThemeStudioStore(nextStore);
+    setStore(nextStore);
+    setRenamingId(null);
+    z.success("Renamed custom theme.");
+  };
+
+  const handleDeleteCustomTheme = async id => {
+    const nextCustom = (store.customThemes || []).filter(t => t.id !== id);
+    const nextStore = { ...store, customThemes: nextCustom };
+    await window.saveThemeStudioStore(nextStore);
+    setStore(nextStore);
+    z.success("Removed custom theme.");
+  };
+
+  const handleExecutePublish = async () => {
+    if (!confirmPublish || !isSuperAdmin) return;
+    setIsSaving(!0);
+    const { theme, scope, note } = confirmPublish;
+    const loadId = z.loading("Publishing '" + theme.name + "' (" + scope + ") to Supabase...");
+    try {
+      const nowIso = new Date().toISOString();
+      const asg = { ...(store.assignments || {}) };
+      if (scope === "GLOBAL") {
+        await window.saveGlobalThemeConfig(theme, { note: note || ("Published globally: " + theme.name) });
+        asg.scope = "GLOBAL";
+      } else {
+        if (scope === "SUPER_ADMIN") asg.superAdminTheme = theme;
+        else if (scope === "TENANT_PANEL") asg.tenantPanelTheme = theme;
+        else if (scope === "ALL_OWNERS") {
+          const map = { ...(asg.overridesByOwner || {}) };
+          ownerAccounts.forEach(o => { map[o.id] = theme; });
+          asg.overridesByOwner = map;
+        } else if (scope === "SELECTED_OWNERS") {
+          const map = { ...(asg.overridesByOwner || {}) };
+          assignOwnerIds.forEach(oid => { map[oid] = theme; });
+          asg.overridesByOwner = map;
+          asg.selectedOwnerIds = assignOwnerIds;
+        }
+        asg.scope = scope;
+      }
+      const histItem = {
+        id: "asg-" + Date.now(),
+        at: nowIso,
+        by: user?.email || user?.name || "Super Admin",
+        scope,
+        themeName: theme.name,
+        ownerCount: scope === "SELECTED_OWNERS" ? assignOwnerIds.length : (scope === "ALL_OWNERS" ? ownerAccounts.length : 0)
+      };
+      asg.history = [histItem, ...(asg.history || [])].slice(0, 25);
+      const nextStore = { ...store, assignments: asg, draftTheme: theme };
+      await window.saveThemeStudioStore(nextStore);
+      setStore(nextStore);
+      if (scope === "SUPER_ADMIN") window.applyGlobalThemeToDOM(theme);
+      setConfirmPublish(null);
+      z.dismiss(loadId);
+      z.success("Published '" + theme.name + "' to " + scope.replace(/_/g, " ") + "!");
+    } catch (err) {
+      z.dismiss(loadId);
+      z.error("Publish failed: " + (err?.message || "Unknown error"));
+    } finally {
+      setIsSaving(!1);
+    }
+  };
+
+  const contrastAudit = b.useMemo(() => studio.auditThemeContrast(draft), [draft]);
+  const allTemplates = b.useMemo(() => [...(store.customThemes || []), ...studio.TEMPLATES], [store.customThemes]);
+  const filteredTemplates = b.useMemo(() => {
+    const q = tplSearch.trim().toLowerCase();
+    return allTemplates.filter(t => {
+      if (tplFilter === "LIGHT" && t.mode !== "light") return !1;
+      if (tplFilter === "DARK" && t.mode !== "dark") return !1;
+      if (tplFilter === "CUSTOM" && !t.isCustom) return !1;
+      if (q && !(t.name + " " + t.tag + " " + (t.description || "")).toLowerCase().includes(q)) return !1;
+      return !0;
+    });
+  }, [allTemplates, tplFilter, tplSearch]);
+
+  // Element Inspector Config for Click-to-Edit Visual Builder
+  const ELEMENT_META = {
+    background: { label: "Application Background", breadcrumb: "App > Canvas > Background", keys: [["bgColor", "Main Background"], ["bgGradient", "Gradient CSS (optional)", "text"]] },
+    header: { label: "Top Header Bar", breadcrumb: "App > Shell > Header", keys: [["headerColor", "Header Background"], ["headingColor", "Header Title Color"], ["borderColor", "Header Border"]] },
+    sidebar: { label: "Sidebar & Navigation", breadcrumb: "App > Shell > Sidebar", keys: [["navColor", "Sidebar Background"], ["sidebarTextColor", "Nav Text Color"], ["primaryColor", "Active Item Accent"], ["borderColor", "Divider Border"]] },
+    heading: { label: "Headings & Typography", breadcrumb: "App > Content > Heading", keys: [["headingColor", "Heading Color"], ["textColor", "Body Text Color"], ["mutedTextColor", "Muted / Helper Text"], ["fontFamily", "Font Family", "font"], ["baseFontSize", "Base Font Size", "size"]] },
+    card: { label: "KPI & Content Cards", breadcrumb: "App > Content > Card", keys: [["cardColor", "Card Surface"], ["borderColor", "Card Border"], ["borderRadius", "Corner Radius", "radius"], ["headingColor", "Card Value Color"], ["mutedTextColor", "Card Label Color"]] },
+    button: { label: "Primary & Action Buttons", breadcrumb: "App > Actions > Primary Button", keys: [["primaryColor", "Primary Button Bg"], ["secondaryColor", "Gradient / Secondary"], ["buttonTextColor", "Button Text Color"], ["buttonRadius", "Button Radius", "radius"]] },
+    table: { label: "Data Table & Rows", breadcrumb: "App > Data > Table", keys: [["tableHeaderBg", "Table Header Bg"], ["cardColor", "Table Row Bg"], ["headingColor", "Header Text"], ["textColor", "Cell Text"], ["borderColor", "Row Divider"]] },
+    form: { label: "Form & Input Fields", breadcrumb: "App > Forms > Input Field", keys: [["inputBg", "Input Background"], ["textColor", "Input Text Color"], ["mutedTextColor", "Placeholder / Label"], ["borderColor", "Input Border"], ["inputRadius", "Input Radius", "radius"]] }
+  };
+
+  const renderControlInput = ([key, label, kind]) => {
+    const val = draft[key] || "";
+    if (kind === "font") {
+      return a.jsxs("div", {
+        key,
+        className: "space-y-1",
+        children: [
+          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsxs("select", {
+            value: val,
+            onChange: e => updateDraft({ [key]: e.target.value }),
+            className: "w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold",
+            children: [
+              a.jsx("option", { value: "'Inter', system-ui, sans-serif", children: "Inter (Modern SaaS)" }),
+              a.jsx("option", { value: "'Plus Jakarta Sans', 'Inter', sans-serif", children: "Plus Jakarta Sans (Executive)" }),
+              a.jsx("option", { value: "ui-sans-serif, -apple-system, sans-serif", children: "System UI / Notion Clean" }),
+              a.jsx("option", { value: "'Georgia', serif", children: "Editorial Serif" }),
+              a.jsx("option", { value: "ui-monospace, SFMono-Regular, monospace", children: "Geist / Developer Mono" })
+            ]
+          })
+        ]
+      });
+    }
+    if (kind === "radius" || kind === "size") {
+      const opts = kind === "radius" ? ["0px", "6px", "10px", "14px", "18px", "24px"] : ["12px", "13px", "14px", "15px", "16px"];
+      return a.jsxs("div", {
+        key,
+        className: "space-y-1",
+        children: [
+          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsx("div", {
+            className: "flex flex-wrap gap-1",
+            children: opts.map(o => a.jsx("button", {
+              key: o, type: "button", onClick: () => updateDraft({ [key]: o }),
+              className: Be("px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer border", val === o ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"),
+              children: o
+            }))
+          })
+        ]
+      });
+    }
+    if (kind === "text") {
+      return a.jsxs("div", {
+        key,
+        className: "space-y-1",
+        children: [
+          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsx("input", { type: "text", value: val, onChange: e => updateDraft({ [key]: e.target.value }), placeholder: "e.g. linear-gradient(135deg, #0f172a, #1e1b4b)", className: "w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono" })
+        ]
+      });
+    }
+    return a.jsxs("div", {
+      key,
+      className: "space-y-1",
+      children: [
+        a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+        a.jsxs("div", {
+          className: "flex items-center gap-2",
           children: [
-            a.jsxs("div", {
-              style: { marginBottom: "18px" },
-              children: [
-                a.jsx("span", { style: { fontSize: "10px", fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.08em", color: tokens.accentColor || tokens.primaryColor }, children: "Srinoos Coliving OS" }),
-                a.jsx("h3", { style: { fontSize: "20px", fontWeight: 900, margin: "6px 0 4px", color: tokens.textColor }, children: "Sign in to your account" }),
-                a.jsx("p", { style: { fontSize: "12px", margin: 0, ...mutedSt }, children: "Access Super Admin, PG Owner Hub, or Resident Panel" })
-              ]
+            a.jsx("input", {
+              type: "color",
+              value: /^#[0-9a-fA-F]{6}$/.test(val) ? val : "#6366f1",
+              onChange: e => updateDraft({ [key]: e.target.value }),
+              className: "w-9 h-8 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-transparent"
             }),
-            a.jsxs("div", {
-              style: { display: "grid", gap: "12px" },
-              children: [
-                a.jsxs("div", {
-                  children: [
-                    a.jsx("div", { style: { fontSize: "11px", fontWeight: 700, marginBottom: "4px", color: tokens.textColor }, children: "Email Address" }),
-                    a.jsx("div", { style: { ...inputSt, padding: "10px 12px", fontSize: "12px" }, children: "admin@srinooscoliving.com" })
-                  ]
-                }),
-                a.jsxs("div", {
-                  children: [
-                    a.jsx("div", { style: { fontSize: "11px", fontWeight: 700, marginBottom: "4px", color: tokens.textColor }, children: "Password" }),
-                    a.jsx("div", { style: { ...inputSt, padding: "10px 12px", fontSize: "12px" }, children: "••••••••••••" })
-                  ]
-                }),
-                a.jsx("div", { style: { ...primaryBtnSt, padding: "11px", textAlign: "center", fontSize: "12px", fontWeight: 800, marginTop: "4px" }, children: "Sign In Securely →" })
-              ]
+            a.jsx("input", {
+              type: "text",
+              value: val,
+              onChange: e => updateDraft({ [key]: e.target.value }),
+              className: "flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold"
             })
           ]
         })
-      });
-    }
+      ]
+    });
+  };
 
-    const screenConfig = {
-      SUPER_ADMIN: {
-        sidebar: ["Overview", "User Accounts", "Tenants Audit", "Guest Onboarding", "Support Requests", "Theme Management"],
-        activeNav: "Overview",
-        title: "Super Admin Dashboard",
-        subtitle: "Platform-wide occupancy, subscriptions & operations",
-        kpis: [
-          { label: "Active PG Owners", val: "18", sub: "+3 this month" },
-          { label: "Total Residents", val: "412", sub: "92% occupancy" },
-          { label: "Monthly Revenue", val: "₹38.4L", sub: "+14.2% MoM" },
-          { label: "Open Support", val: "2", sub: "Avg SLA 18m" }
-        ],
-        tableCols: ["PG Owner", "Buildings", "Occupancy", "Plan", "Status"],
-        tableRows: [
-          ["Ramesh Luxury Stays", "3 Buildings", "94%", "Scale Grow", "Active"],
-          ["Suresh Prime Coliving", "2 Buildings", "89%", "Enterprise", "Active"],
-          ["Lakshmi Ladies PG", "1 Building", "96%", "Starter", "Active"]
-        ]
-      },
-      OWNER: {
-        sidebar: ["Overview", "Rooms & Beds", "Tenants", "Finance", "Food & Dining", "Complaints"],
-        activeNav: "Overview",
-        title: "PG Owner Hub",
-        subtitle: "Live bed occupancy, rent collection & building operations",
-        kpis: [
-          { label: "Total Beds", val: "120", sub: "112 occupied" },
-          { label: "Vacant Beds", val: "8", sub: "Ready to fill" },
-          { label: "Rent Collected", val: "₹9.6L", sub: "94% collected" },
-          { label: "Pending Dues", val: "₹54,000", sub: "6 tenants" }
-        ],
-        tableCols: ["Building", "Rooms", "Available Beds", "Monthly Collection", "Status"],
-        tableRows: [
-          ["Koramangala Executive", "24 Rooms", "3 Free", "₹4.8L", "Healthy"],
-          ["HSR Elite Wing", "18 Rooms", "5 Free", "₹3.2L", "Healthy"],
-          ["Indiranagar Ladies PG", "15 Rooms", "0 Free", "₹1.6L", "Full"]
-        ]
-      },
-      TENANT: {
-        sidebar: ["My Room", "Rent & Invoices", "Food Menu", "Meal Planner", "Notices", "Complaints"],
-        activeNav: "My Room",
-        title: "Resident Panel",
-        subtitle: "Room 204 • Double Sharing • Koramangala Executive",
-        kpis: [
-          { label: "Monthly Rent", val: "₹9,500", sub: "Paid for Nov" },
-          { label: "Today's Menu", val: "3 Meals", sub: "South & North" },
-          { label: "Unread Notices", val: "2", sub: "Building updates" },
-          { label: "KYC Status", val: "Verified", sub: "Aadhaar + PAN" }
-        ],
-        tableCols: ["Invoice Month", "Amount", "Due Date", "Mode", "Status"],
-        tableRows: [
-          ["November 2026", "₹9,500", "05 Nov 2026", "UPI", "Paid"],
-          ["October 2026", "₹9,500", "05 Oct 2026", "UPI", "Paid"],
-          ["Security Deposit", "₹15,000", "01 Sep 2026", "Bank", "Held"]
-        ]
-      },
-      FINANCE: {
-        sidebar: ["Overview", "Invoices", "Expenses", "P&L Summary", "Dues", "Tax Export"],
-        activeNav: "Invoices",
-        title: "Finance & Rent Ledger",
-        subtitle: "Automated rent invoicing, UPI receipts & expense tracking",
-        kpis: [
-          { label: "Total Billed", val: "₹10.14L", sub: "112 invoices" },
-          { label: "Collected", val: "₹9.60L", sub: "94.7% rate" },
-          { label: "Expenses", val: "₹2.85L", sub: "Power, food, staff" },
-          { label: "Net Surplus", val: "₹6.75L", sub: "66.5% margin" }
-        ],
-        tableCols: ["Receipt #", "Tenant", "Category", "Amount", "Status"],
-        tableRows: [
-          ["INV-2026-114", "Arjun Rao", "Monthly Rent", "₹9,500", "Paid"],
-          ["INV-2026-115", "Sneha Nair", "Monthly Rent", "₹11,000", "Paid"],
-          ["EXP-2026-042", "BESCOM Power", "Electricity", "₹34,200", "Logged"]
-        ]
-      },
-      TENANTS: {
-        sidebar: ["All Tenants", "Check-Ins", "KYC Vault", "Notice Period", "Shifting History"],
-        activeNav: "All Tenants",
-        title: "Tenants Directory & KYC",
-        subtitle: "Verified residents, room allocations & digital documents",
-        kpis: [
-          { label: "Active Tenants", val: "112", sub: "Across 3 buildings" },
-          { label: "KYC Verified", val: "109", sub: "97.3% complete" },
-          { label: "New This Month", val: "11", sub: "Digital onboarding" },
-          { label: "Notice Period", val: "4", sub: "Next 30 days" }
-        ],
-        tableCols: ["Tenant Name", "Building & Room", "Phone", "Rent", "KYC"],
-        tableRows: [
-          ["Arjun Rao", "Koramangala • R-204", "+91 98765 43210", "₹9,500", "Verified"],
-          ["Priya Menon", "Indiranagar • R-108", "+91 98450 22119", "₹11,500", "Verified"],
-          ["Karthik Verma", "HSR Wing • R-302", "+91 99001 77432", "₹8,500", "Pending"]
-        ]
-      },
-      REPORTS: {
-        sidebar: ["Occupancy Report", "Revenue Analytics", "Meal Wastage", "Audit Logs", "Export CSV"],
-        activeNav: "Revenue Analytics",
-        title: "Reports & Analytics",
-        subtitle: "Occupancy trends, collection velocity & meal wastage savings",
-        kpis: [
-          { label: "Avg Occupancy", val: "93.4%", sub: "+4.1% YoY" },
-          { label: "On-Time Pay", val: "91.8%", sub: "Before 5th" },
-          { label: "Meals Saved", val: "318", sub: "Via skip planner" },
-          { label: "Retention", val: "8.4 mo", sub: "Avg stay duration" }
-        ],
-        tableCols: ["Metric", "Last Month", "This Month", "Change", "Health"],
-        tableRows: [
-          ["Bed Occupancy", "89.2%", "93.4%", "+4.2%", "Optimal"],
-          ["Rent Collection", "₹9.1L", "₹9.6L", "+5.5%", "Strong"],
-          ["Food Wastage", "11.4%", "4.8%", "-6.6%", "Improved"]
-        ]
+  // Interactive Click-to-Edit Live Application Preview Canvas
+  const renderInteractivePreview = () => {
+    const tk = draft;
+    const isSel = id => selectEditMode && selectedEl === id;
+    const isHov = id => selectEditMode && hoveredEl === id && selectedEl !== id;
+    const elProps = id => ({
+      onClick: ev => { if (!selectEditMode) return; ev.stopPropagation(); setSelectedEl(id); },
+      onMouseEnter: ev => { if (!selectEditMode) return; ev.stopPropagation(); setHoveredEl(id); },
+      onMouseLeave: () => { if (hoveredEl === id) setHoveredEl(null); },
+      style: {
+        outline: isSel(id) ? "2px solid #6366f1" : (isHov(id) ? "2px dashed #818cf8" : "none"),
+        outlineOffset: "2px",
+        cursor: selectEditMode ? "pointer" : "default",
+        position: "relative"
       }
-    };
+    });
 
-    const sc = screenConfig[screen] || screenConfig.SUPER_ADMIN;
-    return a.jsxs("div", {
-      style: { display: "grid", gridTemplateColumns: "185px 1fr", minHeight: "430px", backgroundColor: tokens.bgColor, color: tokens.textColor, fontFamily: tokens.fontFamily },
-      children: [
-        // Sidebar Preview
-        a.jsxs("div", {
-          style: { backgroundColor: tokens.navColor, borderRight: "1px solid " + tokens.borderColor, padding: "16px 12px", display: "flex", flexDirection: "column", gap: "6px" },
+    const widthStyle = previewDevice === "MOBILE" ? "390px" : (previewDevice === "TABLET" ? "740px" : "100%");
+    const isNarrow = previewDevice === "MOBILE";
+    const btnStyle = {
+      background: "linear-gradient(135deg, " + tk.primaryColor + ", " + (tk.secondaryColor || tk.accentColor || tk.primaryColor) + ")",
+      color: tk.buttonTextColor || "#ffffff",
+      borderRadius: tk.buttonRadius || "10px",
+      border: "none",
+      fontWeight: 800
+    };
+    const cardStyle = {
+      backgroundColor: tk.cardColor,
+      border: "1px solid " + tk.borderColor,
+      borderRadius: tk.borderRadius || "14px",
+      boxShadow: tk.shadowStyle || "none",
+      color: tk.textColor
+    };
+    const screenTitles = {
+      SUPER_ADMIN: ["Super Admin Console", "Global PG SaaS overview, accounts & revenue"],
+      OWNER: ["PG Owner Hub", "Live occupancy, rent collection & building operations"],
+      TENANT: ["Tenant / Resident Panel", "Room 204 • Rent ledger, dining menu & notices"],
+      DASHBOARD: ["Executive Dashboard", "Real-time KPIs across all properties"],
+      TENANTS: ["Tenants & KYC Directory", "Active residents, check-ins & document vault"],
+      BUILDINGS: ["PG Buildings Portfolio", "Multi-building occupancy & manager allocation"],
+      ROOMS: ["Rooms & Beds Matrix", "Live bed availability & sharing breakdown"],
+      FINANCE: ["Finance & Expenses", "Rent invoices, UPI collections & P&L ledger"],
+      REPORTS: ["Reports & Analytics", "Occupancy velocity, revenue & meal savings"],
+      SETTINGS: ["Platform Settings", "Organization preferences & role permissions"],
+      SUBSCRIPTIONS: ["Subscription Plans", "Starter, Scale Grow & Enterprise SaaS billing"],
+      LOGIN: ["Sign In", "Access your Srinoos Coliving workspace"],
+      REGISTER: ["Guest Registration", "Self-onboarding with digital KYC upload"]
+    };
+    const [scrTitle, scrSub] = screenTitles[previewScreen] || screenTitles.SUPER_ADMIN;
+    const isAuthScreen = previewScreen === "LOGIN" || previewScreen === "REGISTER";
+
+    return a.jsx("div", {
+      "data-theme-preview-sandbox": "true",
+      className: "w-full flex justify-center bg-slate-200/60 dark:bg-slate-950/80 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto",
+      children: a.jsx("div", {
+        ...elProps("background"),
+        style: {
+          ...elProps("background").style,
+          width: widthStyle,
+          maxWidth: "100%",
+          minHeight: "480px",
+          background: tk.bgGradient || tk.bgColor,
+          color: tk.textColor,
+          fontFamily: tk.fontFamily,
+          fontSize: tk.baseFontSize || "14px",
+          borderRadius: "16px",
+          overflow: "hidden",
+          border: "1px solid " + tk.borderColor,
+          boxShadow: "0 16px 40px rgba(0,0,0,0.18)"
+        },
+        children: isAuthScreen ? a.jsx("div", {
+          style: { minHeight: "480px", display: "flex", alignItems: "center", justifyContent: "center", padding: "28px" },
+          children: a.jsxs("div", {
+            ...elProps("card"),
+            style: { ...cardStyle, ...elProps("card").style, width: "100%", maxWidth: "370px", padding: "26px" },
+            children: [
+              a.jsxs("div", {
+                ...elProps("heading"),
+                style: { ...elProps("heading").style, marginBottom: "16px" },
+                children: [
+                  a.jsx("div", { style: { fontSize: "10px", fontWeight: 900, textTransform: "uppercase", color: tk.primaryColor }, children: store.branding?.brandName || "Srinoos Coliving" }),
+                  a.jsx("div", { style: { fontSize: "20px", fontWeight: 900, color: tk.headingColor || tk.textColor, marginTop: "4px" }, children: scrTitle }),
+                  a.jsx("div", { style: { fontSize: "11px", color: tk.mutedTextColor, marginTop: "2px" }, children: scrSub })
+                ]
+              }),
+              a.jsxs("div", {
+                ...elProps("form"),
+                style: { ...elProps("form").style, display: "grid", gap: "10px" },
+                children: [
+                  a.jsx("div", { style: { backgroundColor: tk.inputBg || tk.cardColor, border: "1px solid " + tk.borderColor, borderRadius: tk.inputRadius || "10px", padding: "10px 12px", fontSize: "12px", color: tk.textColor }, children: previewScreen === "REGISTER" ? "Full Name: Aarav Sharma" : "admin@srinooscoliving.com" }),
+                  a.jsx("div", { style: { backgroundColor: tk.inputBg || tk.cardColor, border: "1px solid " + tk.borderColor, borderRadius: tk.inputRadius || "10px", padding: "10px 12px", fontSize: "12px", color: tk.mutedTextColor }, children: previewScreen === "REGISTER" ? "+91 98765 43210 • Double Sharing" : "••••••••••••" })
+                ]
+              }),
+              a.jsx("div", {
+                ...elProps("button"),
+                style: { ...btnStyle, ...elProps("button").style, padding: "11px", textAlign: "center", fontSize: "12px", marginTop: "14px" },
+                children: previewScreen === "REGISTER" ? "Complete Onboarding →" : "Sign In Securely →"
+              })
+            ]
+          })
+        }) : a.jsxs("div", {
+          style: { display: "grid", gridTemplateColumns: isNarrow ? "1fr" : "175px 1fr", minHeight: "480px" },
           children: [
-            a.jsxs("div", {
-              style: { padding: "6px 8px 12px", borderBottom: "1px solid " + tokens.borderColor, marginBottom: "6px" },
-              children: [
-                a.jsx("div", { style: { fontSize: "13px", fontWeight: 900, color: tokens.textColor }, children: "Srinoos PG" }),
-                a.jsx("div", { style: { fontSize: "9px", fontWeight: 800, textTransform: "uppercase", color: tokens.accentColor || tokens.primaryColor }, children: tokens.name })
-              ]
-            }),
-            sc.sidebar.map(item => a.jsx("div", {
-              key: item,
-              style: item === sc.activeNav
-                ? { ...primaryBtnSt, padding: "8px 10px", fontSize: "11px", fontWeight: 800 }
-                : { padding: "8px 10px", fontSize: "11px", fontWeight: 600, color: tokens.mutedTextColor, borderRadius: "8px" },
-              children: item
-            }))
-          ]
-        }),
-        // Main Content Preview
-        a.jsxs("div", {
-          style: { display: "flex", flexDirection: "column", minWidth: 0 },
-          children: [
-            // Header Preview
-            a.jsxs("div", {
-              style: { backgroundColor: tokens.headerColor || tokens.cardColor, borderBottom: "1px solid " + tokens.borderColor, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" },
+            !isNarrow && a.jsxs("div", {
+              ...elProps("sidebar"),
+              style: { ...elProps("sidebar").style, backgroundColor: tk.navColor, borderRight: "1px solid " + tk.borderColor, padding: "16px 12px", display: "flex", flexDirection: "column", gap: "6px" },
               children: [
                 a.jsxs("div", {
+                  style: { paddingBottom: "10px", marginBottom: "6px", borderBottom: "1px solid " + tk.borderColor },
                   children: [
-                    a.jsx("div", { style: { fontSize: "15px", fontWeight: 900, color: (tokens.headerColor === "#0f172a" ? "#ffffff" : tokens.textColor) }, children: sc.title }),
-                    a.jsx("div", { style: { fontSize: "11px", color: (tokens.headerColor === "#0f172a" ? "#cbd5e1" : tokens.mutedTextColor) }, children: sc.subtitle })
+                    a.jsx("div", { style: { fontSize: "13px", fontWeight: 900, color: tk.sidebarTextColor || tk.textColor }, children: store.branding?.brandName || "Srinoos PG" }),
+                    a.jsx("div", { style: { fontSize: "9px", fontWeight: 800, color: tk.primaryColor, textTransform: "uppercase" }, children: tk.name })
                   ]
                 }),
-                a.jsx("div", { style: { ...primaryBtnSt, padding: "7px 14px", fontSize: "11px", fontWeight: 800, whiteSpace: "nowrap" }, children: "+ Quick Action" })
+                ["Overview", "Tenants", "Buildings", "Rooms & Beds", "Finance", "Reports", "Theme Studio"].map((nav, ni) => a.jsx("div", {
+                  key: nav,
+                  style: ni === 0
+                    ? { ...btnStyle, padding: "8px 10px", fontSize: "11px" }
+                    : { padding: "8px 10px", fontSize: "11px", fontWeight: 600, color: tk.sidebarTextColor || tk.mutedTextColor, opacity: 0.85, borderRadius: "8px" },
+                  children: nav
+                }))
               ]
             }),
-            // KPI Row + Table Preview
             a.jsxs("div", {
-              style: { padding: "18px 20px", display: "flex", flexDirection: "column", gap: "16px" },
+              style: { display: "flex", flexDirection: "column", minWidth: 0 },
               children: [
-                a.jsx("div", {
-                  style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "10px" },
-                  children: sc.kpis.map(k => a.jsxs("div", {
-                    key: k.label,
-                    style: { ...cardSt, padding: "12px" },
-                    children: [
-                      a.jsx("div", { style: { fontSize: "9px", fontWeight: 800, textTransform: "uppercase", ...mutedSt }, children: k.label }),
-                      a.jsx("div", { style: { fontSize: "18px", fontWeight: 900, margin: "4px 0 2px", color: tokens.textColor }, children: k.val }),
-                      a.jsx("div", { style: { fontSize: "10px", fontWeight: 700, color: tokens.accentColor || tokens.primaryColor }, children: k.sub })
-                    ]
-                  }))
-                }),
                 a.jsxs("div", {
-                  style: { ...cardSt, overflow: "hidden" },
+                  ...elProps("header"),
+                  style: { ...elProps("header").style, backgroundColor: tk.headerColor || tk.cardColor, borderBottom: "1px solid " + tk.borderColor, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" },
                   children: [
-                    a.jsx("div", {
-                      style: { padding: "10px 14px", borderBottom: "1px solid " + tokens.borderColor, fontSize: "11px", fontWeight: 800, color: tokens.textColor, display: "flex", justifyContent: "space-between", alignItems: "center" },
+                    a.jsxs("div", {
+                      ...elProps("heading"),
+                      style: elProps("heading").style,
                       children: [
-                        a.jsx("span", { children: "Live Data Table Preview" }),
-                        a.jsx("span", { style: { fontSize: "10px", padding: "3px 8px", borderRadius: "6px", border: "1px solid " + tokens.borderColor, ...mutedSt }, children: "Search & Filter" })
+                        a.jsx("div", { style: { fontSize: "15px", fontWeight: 900, color: tk.headingColor || tk.textColor }, children: scrTitle }),
+                        a.jsx("div", { style: { fontSize: "11px", color: tk.mutedTextColor }, children: scrSub })
                       ]
                     }),
-                    a.jsxs("table", {
-                      style: { width: "100%", borderCollapse: "collapse", fontSize: "11px" },
+                    a.jsx("div", {
+                      ...elProps("button"),
+                      style: { ...btnStyle, ...elProps("button").style, padding: "7px 13px", fontSize: "11px", whiteSpace: "nowrap" },
+                      children: "+ Primary Action"
+                    })
+                  ]
+                }),
+                a.jsxs("div", {
+                  style: { padding: "16px 18px", display: "flex", flexDirection: "column", gap: "14px" },
+                  children: [
+                    a.jsx("div", {
+                      style: { display: "grid", gridTemplateColumns: isNarrow ? "repeat(2, 1fr)" : "repeat(3, 1fr)", gap: "10px" },
                       children: [
-                        a.jsx("thead", {
-                          children: a.jsx("tr", {
-                            style: { backgroundColor: tokens.mode === "dark" ? tokens.bgColor : tokens.navColor, borderBottom: "1px solid " + tokens.borderColor },
-                            children: sc.tableCols.map(col => a.jsx("th", { key: col, style: { padding: "8px 12px", textAlign: "left", fontSize: "10px", fontWeight: 800, color: tokens.mutedTextColor }, children: col }))
-                          })
-                        }),
-                        a.jsx("tbody", {
-                          children: sc.tableRows.map((row, ri) => a.jsx("tr", {
-                            key: ri,
-                            style: { borderBottom: ri < sc.tableRows.length - 1 ? "1px solid " + tokens.borderColor : "none" },
-                            children: row.map((cell, ci) => a.jsx("td", {
-                              key: ci,
-                              style: { padding: "9px 12px", fontWeight: ci === 0 ? 700 : 500, color: ci === row.length - 1 ? (tokens.accentColor || tokens.primaryColor) : tokens.textColor },
-                              children: cell
-                            }))
-                          }))
+                        ["Total Beds", "124", "94% Occupied"],
+                        ["Monthly Rent", "₹11.8L", "+12% MoM"],
+                        ["Verified KYC", "118", "100% Synced"]
+                      ].map(([lbl, val, sub]) => a.jsxs("div", {
+                        key: lbl,
+                        ...elProps("card"),
+                        style: { ...cardStyle, ...elProps("card").style, padding: "12px" },
+                        children: [
+                          a.jsx("div", { style: { fontSize: "9px", fontWeight: 800, textTransform: "uppercase", color: tk.mutedTextColor }, children: lbl }),
+                          a.jsx("div", { style: { fontSize: "18px", fontWeight: 900, color: tk.headingColor || tk.textColor, margin: "4px 0 2px" }, children: val }),
+                          a.jsx("div", { style: { fontSize: "10px", fontWeight: 700, color: tk.primaryColor }, children: sub })
+                        ]
+                      }))
+                    }),
+                    a.jsxs("div", {
+                      ...elProps("form"),
+                      style: { ...cardStyle, ...elProps("form").style, padding: "12px", display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" },
+                      children: [
+                        a.jsx("div", { style: { flex: 1, minWidth: "140px", backgroundColor: tk.inputBg || tk.cardColor, border: "1px solid " + tk.borderColor, borderRadius: tk.inputRadius || "10px", padding: "7px 10px", fontSize: "11px", color: tk.mutedTextColor }, children: "Search tenant, room or invoice..." }),
+                        a.jsx("div", { style: { backgroundColor: tk.inputBg || tk.cardColor, border: "1px solid " + tk.borderColor, borderRadius: tk.inputRadius || "10px", padding: "7px 10px", fontSize: "11px", color: tk.textColor, fontWeight: 700 }, children: "All Buildings ▾" })
+                      ]
+                    }),
+                    a.jsxs("div", {
+                      ...elProps("table"),
+                      style: { ...cardStyle, ...elProps("table").style, overflow: "hidden" },
+                      children: [
+                        a.jsxs("table", {
+                          style: { width: "100%", borderCollapse: "collapse", fontSize: "11px" },
+                          children: [
+                            a.jsx("thead", {
+                              children: a.jsx("tr", {
+                                style: { backgroundColor: tk.tableHeaderBg || tk.navColor, borderBottom: "1px solid " + tk.borderColor },
+                                children: ["Resident / Unit", "Building", "Rent", "Status"].map(h => a.jsx("th", { key: h, style: { padding: "8px 10px", textAlign: "left", fontSize: "10px", fontWeight: 800, color: tk.headingColor || tk.textColor }, children: h }))
+                              })
+                            }),
+                            a.jsx("tbody", {
+                              children: [
+                                ["Arjun Rao • R-204", "Koramangala Wing", "₹9,500", "Paid"],
+                                ["Priya Menon • R-108", "HSR Executive", "₹11,000", "Paid"]
+                              ].map((r, ri) => a.jsx("tr", {
+                                key: ri,
+                                style: { borderBottom: ri === 0 ? "1px solid " + tk.borderColor : "none" },
+                                children: r.map((c, ci) => a.jsx("td", { key: ci, style: { padding: "8px 10px", fontWeight: ci === 0 ? 700 : 500, color: ci === 3 ? tk.primaryColor : tk.textColor }, children: c }))
+                              }))
+                            })
+                          ]
                         })
                       ]
                     })
@@ -3812,14 +4032,18 @@ function SuperAdminThemeManagementConsole() {
             })
           ]
         })
-      ]
+      })
     });
   };
+
+  const studioRgb = studio.hexToRgb(studioColor);
+  const studioHsl = studio.hexToHsl(studioColor);
+  const compPal = studio.getComplementaryPalette(studioColor);
 
   return a.jsxs("div", {
     className: "space-y-6 animate-in fade-in duration-300 font-sans pb-16 text-left",
     children: [
-      // Header & Controls Bar
+      // Enterprise Theme Studio Top Header
       a.jsxs("div", {
         className: "flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5",
         children: [
@@ -3829,350 +4053,780 @@ function SuperAdminThemeManagementConsole() {
               a.jsxs("div", {
                 className: "flex flex-wrap items-center gap-2",
                 children: [
-                  a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-indigo-500/10 text-indigo-500 border border-indigo-500/20", children: "Super Admin Exclusive" }),
-                  a.jsxs("span", {
-                    className: "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5",
-                    children: [a.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" }), "Active Live Theme: ", activeTheme?.name || "Linear-Inspired"]
-                  })
+                  a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-indigo-500/10 text-indigo-500 border border-indigo-500/20", children: "Enterprise Theme Studio" }),
+                  a.jsxs("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5", children: [a.jsx("span", { className: "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" }), "Live: ", activeTheme?.name] }),
+                  a.jsxs("span", { className: Be("px-2.5 py-0.5 rounded-full text-[10px] font-black border", contrastAudit.score === 100 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"), children: ["WCAG Contrast: ", contrastAudit.score, "%"] })
                 ]
               }),
               a.jsxs("h2", {
                 className: "text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5",
                 children: [
                   a.jsx("span", { className: "p-2 rounded-2xl bg-indigo-600 text-white shadow-md", children: a.jsx(ThemeIcon, { size: 22 }) }),
-                  "Global Theme Management"
+                  "Srinoos Theme Studio"
                 ]
-              }),
-              a.jsx("p", {
-                className: "text-xs text-slate-500 dark:text-slate-400 max-w-2xl",
-                children: "Browse 9 professionally crafted full-project theme templates. Preview any screen safely without affecting live users, then apply globally across Super Admin, PG Owner Hub, Tenant Panel & Login."
               })
             ]
           }),
           a.jsxs("div", {
             className: "flex flex-wrap items-center gap-2",
             children: [
-              previousTheme && a.jsx("button", {
-                type: "button",
-                disabled: isSaving || !isSuperAdmin,
-                onClick: () => setConfirmApplyTheme({ ...previousTheme, _actionLabel: "Restore Previous Theme" }),
-                className: "px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black cursor-pointer",
-                children: "↩ Restore Previous (" + previousTheme.name + ")"
+              a.jsx("button", { type: "button", disabled: !undoStack.length, onClick: handleUndo, className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700 disabled:opacity-40", children: "↶ Undo" }),
+              a.jsx("button", { type: "button", disabled: !redoStack.length, onClick: handleRedo, className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700 disabled:opacity-40", children: "↷ Redo" }),
+              a.jsx("button", { type: "button", disabled: isSaving || !isSuperAdmin, onClick: () => handleSaveDraftToSupabase(), className: "px-3.5 py-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black cursor-pointer border-none", children: "💾 Save Draft" }),
+              a.jsx("button", { type: "button", disabled: isSaving || !isSuperAdmin, onClick: () => setConfirmPublish({ theme: draft, scope: assignScope, note: "Published from Theme Studio" }), className: "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer border-none shadow-sm", children: "🚀 Publish Theme" })
+            ]
+          })
+        ]
+      }),
+
+      // Studio Section Navigation Bar
+      a.jsx("div", {
+        className: "flex items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto",
+        children: [
+          { id: "overview", label: "📊 Dashboard" },
+          { id: "templates", label: "🎨 Templates (20)" },
+          { id: "visual", label: "✨ Click-to-Edit Preview" },
+          { id: "builder", label: "🎛️ Theme Builder" },
+          { id: "colors", label: "🌈 Colour Studio" },
+          { id: "branding", label: "🏷️ Branding" },
+          { id: "assign", label: "🎯 Assignment" },
+          { id: "history", label: "🕒 Versions (" + (store.versionHistory?.length || 0) + ")" },
+          { id: "contrast", label: "♿ Contrast (" + contrastAudit.score + "%)" }
+        ].map(t => a.jsx("button", {
+          key: t.id, type: "button", onClick: () => setStudioTab(t.id),
+          className: Be("px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer border-none transition-all", studioTab === t.id ? "bg-indigo-600 text-white shadow-sm" : "bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"),
+          children: t.label
+        }))
+      }),
+
+      // TAB 1: STUDIO DASHBOARD
+      studioTab === "overview" && a.jsxs("div", {
+        className: "space-y-5",
+        children: [
+          a.jsx("div", {
+            className: "grid grid-cols-2 lg:grid-cols-5 gap-3",
+            children: [
+              { label: "Active Live Theme", val: activeTheme?.name || "Linear Inspired", sub: (activeTheme?.mode || "dark").toUpperCase() + " MODE" },
+              { label: "Ready Templates", val: String(studio.TEMPLATES.length), sub: (store.customThemes?.length || 0) + " custom saved" },
+              { label: "Working Draft", val: draft?.name || "Draft", sub: "Isolated until publish" },
+              { label: "Contrast Score", val: contrastAudit.score + "%", sub: contrastAudit.issues.length ? contrastAudit.issues.length + " warning(s)" : "WCAG AA Passed" },
+              { label: "Version Snapshots", val: String(store.versionHistory?.length || 0), sub: "Supabase synced" }
+            ].map(k => a.jsxs("div", {
+              key: k.label,
+              className: "p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm",
+              children: [
+                a.jsx("div", { className: "text-[9px] font-black uppercase text-slate-400", children: k.label }),
+                a.jsx("div", { className: "text-lg font-black text-slate-900 dark:text-white mt-1 truncate", children: k.val }),
+                a.jsx("div", { className: "text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-0.5", children: k.sub })
+              ]
+            }))
+          }),
+          a.jsxs("div", {
+            className: "p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4",
+            children: [
+              a.jsxs("div", {
+                className: "space-y-1",
+                children: [
+                  a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "Quick Studio Actions" }),
+                  a.jsx("p", { className: "text-xs text-slate-500", children: "Click any component inside the interactive visual editor to style it live, compare any 2 of the 20 templates, or restore a previous version." })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "flex flex-wrap gap-2",
+                children: [
+                  a.jsx("button", { type: "button", onClick: () => setStudioTab("visual"), className: "px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-black cursor-pointer border-none", children: "✨ Open Click-to-Edit Preview" }),
+                  a.jsx("button", { type: "button", onClick: () => setStudioTab("templates"), className: "px-4 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700", children: "🎨 Browse 20 Templates" }),
+                  previousTheme && a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: previousTheme, scope: "GLOBAL", note: "Restored previous theme" }), className: "px-4 py-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer", children: "↩ Restore Previous (" + previousTheme.name + ")" }),
+                  a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: studio.TEMPLATES[3], scope: "GLOBAL", note: "Reset to Default Linear Inspired" }), className: "px-4 py-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black cursor-pointer", children: "↺ Reset Default" })
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+
+      // TAB 2: 20 PREMIUM THEME TEMPLATES LIBRARY + SIDE-BY-SIDE COMPARE
+      studioTab === "templates" && a.jsxs("div", {
+        className: "space-y-4",
+        children: [
+          a.jsxs("div", {
+            className: "flex flex-wrap items-center justify-between gap-3",
+            children: [
+              a.jsxs("div", {
+                className: "flex flex-wrap items-center gap-2",
+                children: [
+                  ["ALL", "All (" + allTemplates.length + ")"],
+                  ["LIGHT", "☀️ Light"],
+                  ["DARK", "🌙 Dark"],
+                  ["CUSTOM", "⭐ Custom (" + (store.customThemes?.length || 0) + ")"]
+                ].map(([fid, flbl]) => a.jsx("button", {
+                  key: fid, type: "button", onClick: () => setTplFilter(fid),
+                  className: Be("px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer border", tplFilter === fid ? "bg-indigo-600 text-white border-indigo-600" : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800"),
+                  children: flbl
+                }))
+              }),
+              a.jsx("input", { type: "text", value: tplSearch, onChange: e => setTplSearch(e.target.value), placeholder: "Search 20+ templates...", className: "px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold w-60" })
+            ]
+          }),
+          // Side-by-Side Template Comparison Drawer
+          compareIds.length === 2 && a.jsxs("div", {
+            className: "p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-500 space-y-3 shadow-md",
+            children: [
+              a.jsxs("div", {
+                className: "flex items-center justify-between",
+                children: [
+                  a.jsx("h4", { className: "font-black text-sm text-indigo-600", children: "⚖️ Side-by-Side Template Comparison" }),
+                  a.jsx("button", { type: "button", onClick: () => setCompareIds([]), className: "px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-black border-none cursor-pointer", children: "Clear Compare" })
+                ]
+              }),
+              a.jsx("div", {
+                className: "grid grid-cols-1 md:grid-cols-2 gap-4",
+                children: compareIds.map(cid => {
+                  const t = allTemplates.find(x => x.id === cid);
+                  if (!t) return null;
+                  const cScore = studio.auditThemeContrast(t).score;
+                  return a.jsxs("div", {
+                    key: cid,
+                    style: { backgroundColor: t.bgColor, color: t.textColor, border: "1px solid " + t.borderColor, borderRadius: t.borderRadius, padding: "16px", fontFamily: t.fontFamily },
+                    children: [
+                      a.jsxs("div", { className: "flex items-center justify-between mb-2", children: [a.jsx("strong", { style: { fontSize: "14px", color: t.headingColor }, children: t.name }), a.jsx("span", { style: { fontSize: "10px", fontWeight: 800, color: t.primaryColor }, children: "WCAG " + cScore + "%" })] }),
+                      a.jsx("div", { style: { backgroundColor: t.cardColor, border: "1px solid " + t.borderColor, borderRadius: "10px", padding: "10px", fontSize: "11px", color: t.mutedTextColor, marginBottom: "10px" }, children: t.description }),
+                      a.jsxs("div", { style: { display: "flex", gap: "6px" }, children: [
+                        a.jsx("span", { style: { padding: "5px 12px", borderRadius: "8px", background: t.primaryColor, color: t.buttonTextColor || "#fff", fontSize: "10px", fontWeight: 800 }, children: "Primary CTA" }),
+                        a.jsx("span", { style: { padding: "5px 10px", borderRadius: "8px", border: "1px solid " + t.borderColor, color: t.textColor, fontSize: "10px", fontWeight: 700 }, children: "Radius: " + t.borderRadius })
+                      ] })
+                    ]
+                  });
+                })
+              })
+            ]
+          }),
+          // Templates Grid
+          a.jsx("div", {
+            className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4",
+            children: filteredTemplates.map(tpl => {
+              const isLive = activeTheme?.id === tpl.id;
+              const isCmp = compareIds.includes(tpl.id);
+              return a.jsxs("div", {
+                key: tpl.id,
+                className: Be("bg-white dark:bg-slate-900 border rounded-3xl overflow-hidden shadow-sm flex flex-col justify-between", isLive ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-slate-200 dark:border-slate-800"),
+                children: [
+                  a.jsxs("div", {
+                    "data-theme-preview-sandbox": "true",
+                    style: { backgroundColor: tpl.bgColor, padding: "12px", borderBottom: "1px solid " + tpl.borderColor },
+                    children: [
+                      a.jsxs("div", {
+                        style: { display: "grid", gridTemplateColumns: "46px 1fr", gap: "6px", height: "88px", borderRadius: "10px", overflow: "hidden", border: "1px solid " + tpl.borderColor, backgroundColor: tpl.bgColor },
+                        children: [
+                          a.jsxs("div", { style: { backgroundColor: tpl.navColor, borderRight: "1px solid " + tpl.borderColor, padding: "7px 5px", display: "flex", flexDirection: "column", gap: "4px" }, children: [a.jsx("div", { style: { height: "7px", borderRadius: "3px", backgroundColor: tpl.primaryColor } }), a.jsx("div", { style: { height: "5px", borderRadius: "2px", backgroundColor: tpl.borderColor } }), a.jsx("div", { style: { height: "5px", borderRadius: "2px", backgroundColor: tpl.borderColor } })] }),
+                          a.jsxs("div", { style: { padding: "7px", display: "flex", flexDirection: "column", gap: "5px" }, children: [
+                            a.jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [a.jsx("div", { style: { height: "6px", width: "45%", borderRadius: "3px", backgroundColor: tpl.headingColor || tpl.textColor } }), a.jsx("div", { style: { height: "12px", width: "36px", borderRadius: "4px", backgroundColor: tpl.primaryColor } })] }),
+                            a.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "4px", flex: 1 }, children: [0, 1, 2].map(k => a.jsx("div", { key: k, style: { backgroundColor: tpl.cardColor, border: "1px solid " + tpl.borderColor, borderRadius: "5px" } })) })
+                          ] })
+                        ]
+                      }),
+                      a.jsxs("div", {
+                        style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "8px" },
+                        children: [
+                          a.jsx("div", { style: { display: "flex", gap: "4px" }, children: [tpl.bgColor, tpl.cardColor, tpl.primaryColor, tpl.secondaryColor || tpl.accentColor, tpl.textColor].map((c, ci) => a.jsx("span", { key: ci, style: { width: "14px", height: "14px", borderRadius: "999px", backgroundColor: c, border: "1px solid rgba(128,128,128,0.35)" } })) }),
+                          a.jsx("span", { style: { fontSize: "9px", fontWeight: 800, padding: "2px 7px", borderRadius: "999px", backgroundColor: tpl.cardColor, color: tpl.textColor, border: "1px solid " + tpl.borderColor }, children: tpl.mode === "dark" ? "🌙 Dark" : "☀️ Light" })
+                        ]
+                      })
+                    ]
+                  }),
+                  a.jsxs("div", {
+                    className: "p-4 space-y-3",
+                    children: [
+                      a.jsxs("div", {
+                        children: [
+                          a.jsxs("div", {
+                            className: "flex items-center justify-between gap-2",
+                            children: [
+                              renamingId === tpl.id ? a.jsxs("div", {
+                                className: "flex items-center gap-1 flex-1",
+                                children: [
+                                  a.jsx("input", { value: renameText, onChange: e => setRenameText(e.target.value), className: "px-2 py-1 text-xs font-bold rounded border flex-1" }),
+                                  a.jsx("button", { type: "button", onClick: () => handleRenameCustomTheme(tpl.id, renameText), className: "px-2 py-1 bg-indigo-600 text-white rounded text-[10px] font-black border-none cursor-pointer", children: "Save" })
+                                ]
+                              }) : a.jsx("h4", { className: "font-black text-sm text-slate-900 dark:text-white", children: tpl.name }),
+                              isLive ? a.jsx("span", { className: "px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-700", children: "✓ Live" }) : a.jsx("span", { className: "text-[9px] font-bold text-slate-400", children: tpl.tag })
+                            ]
+                          }),
+                          a.jsx("p", { className: "text-[11px] text-slate-500 mt-1 line-clamp-2", children: tpl.description })
+                        ]
+                      }),
+                      a.jsxs("div", {
+                        className: "flex flex-wrap gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800",
+                        children: [
+                          a.jsx("button", { type: "button", onClick: () => { setDraft(tpl); setStudioTab("visual"); }, className: "px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-black cursor-pointer border-none", children: "👁️ Preview" }),
+                          a.jsx("button", { type: "button", onClick: () => { setDraft(tpl); setStudioTab("builder"); }, className: "px-2.5 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 rounded-lg text-[10px] font-black cursor-pointer border-none", children: "🎛️ Customize" }),
+                          a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: tpl, scope: assignScope, note: "Applied template: " + tpl.name }), className: "px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black cursor-pointer border-none", children: "Apply" }),
+                          a.jsx("button", { type: "button", onClick: () => handleSaveAsCustomTheme(tpl), className: "px-2 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-bold cursor-pointer border-none", title: "Duplicate as custom theme", children: "⧉" }),
+                          a.jsx("button", { type: "button", onClick: () => setCompareIds(prev => isCmp ? prev.filter(x => x !== tpl.id) : [...prev.slice(-1), tpl.id]), className: Be("px-2 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer border-none", isCmp ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800"), title: "Compare side-by-side", children: "⚖️" }),
+                          tpl.isCustom && a.jsx("button", { type: "button", onClick: () => { setRenamingId(tpl.id); setRenameText(tpl.name); }, className: "px-2 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-bold cursor-pointer border-none", title: "Rename", children: "✏️" }),
+                          tpl.isCustom && a.jsx("button", { type: "button", onClick: () => handleDeleteCustomTheme(tpl.id), className: "px-2 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-[10px] font-bold cursor-pointer border-none", title: "Delete custom theme", children: "🗑️" })
+                        ]
+                      })
+                    ]
+                  })
+                ]
+              });
+            })
+          })
+        ]
+      }),
+
+      // TAB 3: INTERACTIVE CLICK-TO-EDIT VISUAL PREVIEW & LIVE BUILDER
+      studioTab === "visual" && a.jsxs("div", {
+        className: "space-y-4",
+        children: [
+          // Visual Editor Control Bar
+          a.jsxs("div", {
+            className: "p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5",
+            children: [
+              a.jsxs("div", {
+                className: "flex flex-wrap items-center gap-2",
+                children: [
+                  a.jsx("button", {
+                    type: "button",
+                    onClick: () => setSelectEditMode(!selectEditMode),
+                    className: Be("px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer border-none", selectEditMode ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600"),
+                    children: selectEditMode ? "🎯 Click-to-Edit: ON" : "👁️ View Only"
+                  }),
+                  a.jsxs("select", {
+                    value: previewScreen,
+                    onChange: e => setPreviewScreen(e.target.value),
+                    className: "px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold",
+                    children: [
+                      ["SUPER_ADMIN", "🛡️ Super Admin Console"],
+                      ["OWNER", "🏢 PG Owner Hub"],
+                      ["TENANT", "🏠 Tenant / Resident Panel"],
+                      ["DASHBOARD", "📊 Dashboard"],
+                      ["TENANTS", "👥 Tenants"],
+                      ["BUILDINGS", "🏗️ Buildings"],
+                      ["ROOMS", "🛏️ Rooms & Beds"],
+                      ["FINANCE", "💰 Finance & Expenses"],
+                      ["REPORTS", "📈 Reports"],
+                      ["SETTINGS", "⚙️ Settings"],
+                      ["SUBSCRIPTIONS", "💳 Subscriptions"],
+                      ["LOGIN", "🔐 Login Page"],
+                      ["REGISTER", "📝 Registration Page"]
+                    ].map(([sid, slbl]) => a.jsx("option", { key: sid, value: sid, children: slbl }))
+                  })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "flex flex-wrap items-center gap-2",
+                children: [
+                  a.jsx("div", {
+                    className: "flex gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl",
+                    children: [["DESKTOP", "🖥️"], ["TABLET", "📱"], ["MOBILE", "📲"]].map(([did, dicon]) => a.jsx("button", {
+                      key: did, type: "button", onClick: () => setPreviewDevice(did),
+                      className: Be("px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer border-none", previewDevice === did ? "bg-indigo-600 text-white" : "bg-transparent"),
+                      children: dicon + " " + did.charAt(0) + did.slice(1).toLowerCase()
+                    }))
+                  }),
+                  a.jsx("div", {
+                    className: "flex gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl",
+                    children: [["light", "☀️ Light"], ["dark", "🌙 Dark"]].map(([m, mlbl]) => a.jsx("button", {
+                      key: m, type: "button", onClick: () => handleToggleDraftMode(m),
+                      className: Be("px-2.5 py-1 rounded-lg text-xs font-black cursor-pointer border-none", draft.mode === m ? "bg-indigo-600 text-white" : "bg-transparent"),
+                      children: mlbl
+                    }))
+                  })
+                ]
+              })
+            ]
+          }),
+          // Split Layout: Interactive Preview (Left) + Live Component Inspector (Right)
+          a.jsxs("div", {
+            className: "grid grid-cols-1 xl:grid-cols-12 gap-4 items-start",
+            children: [
+              a.jsx("div", { className: "xl:col-span-8", children: renderInteractivePreview() }),
+              a.jsxs("div", {
+                className: "xl:col-span-4 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4",
+                children: [
+                  a.jsxs("div", {
+                    className: "border-b border-slate-100 dark:border-slate-800 pb-3",
+                    children: [
+                      a.jsx("div", { className: "text-[10px] font-black uppercase text-indigo-600", children: (ELEMENT_META[selectedEl] || ELEMENT_META.button).breadcrumb }),
+                      a.jsx("h4", { className: "font-black text-base text-slate-900 dark:text-white mt-0.5", children: (ELEMENT_META[selectedEl] || ELEMENT_META.button).label }),
+                      a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Click any element in the preview to inspect & style it live." })
+                    ]
+                  }),
+                  // Quick Element Selector Pills
+                  a.jsx("div", {
+                    className: "flex flex-wrap gap-1",
+                    children: Object.keys(ELEMENT_META).map(ek => a.jsx("button", {
+                      key: ek, type: "button", onClick: () => setSelectedEl(ek),
+                      className: Be("px-2 py-1 rounded-lg text-[10px] font-black uppercase cursor-pointer border-none", selectedEl === ek ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"),
+                      children: ek
+                    }))
+                  }),
+                  // Property Controls for Selected Element
+                  a.jsx("div", {
+                    className: "space-y-3",
+                    children: (ELEMENT_META[selectedEl] || ELEMENT_META.button).keys.map(renderControlInput)
+                  }),
+                  a.jsxs("div", {
+                    className: "pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2",
+                    children: [
+                      a.jsx("button", {
+                        type: "button",
+                        onClick: () => {
+                          const orig = studio.TEMPLATES.find(t => t.id === draft.id) || studio.TEMPLATES[0];
+                          const resetPatch = {};
+                          (ELEMENT_META[selectedEl]?.keys || []).forEach(([k]) => { resetPatch[k] = orig[k]; });
+                          updateDraft(resetPatch);
+                          z.success("Reset " + (ELEMENT_META[selectedEl]?.label || "element") + " to template defaults.");
+                        },
+                        className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border-none",
+                        children: "↺ Reset Element"
+                      }),
+                      a.jsx("button", { type: "button", onClick: () => handleSaveAsCustomTheme(draft), className: "px-3 py-2 bg-indigo-50 text-indigo-700 rounded-xl text-xs font-black cursor-pointer border-none", children: "⭐ Save Custom Theme" })
+                    ]
+                  })
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+
+      // TAB 4: ADVANCED CUSTOM THEME BUILDER (7 CATEGORIES)
+      studioTab === "builder" && a.jsxs("div", {
+        className: "grid grid-cols-1 lg:grid-cols-12 gap-5",
+        children: [
+          a.jsx("div", {
+            className: "lg:col-span-3 space-y-1.5",
+            children: [
+              ["backgrounds", "🖼️ Backgrounds"],
+              ["typography", "🔤 Typography & Text"],
+              ["buttons", "🔘 Buttons"],
+              ["cards", "🃏 Cards & Containers"],
+              ["sidebar", "🧭 Sidebar & Nav"],
+              ["tables", "📋 Tables & Data"],
+              ["forms", "📝 Forms & Inputs"]
+            ].map(([cid, clbl]) => a.jsx("button", {
+              key: cid, type: "button", onClick: () => setBuilderCat(cid),
+              className: Be("w-full text-left px-4 py-3 rounded-2xl text-xs font-black cursor-pointer border transition-all", builderCat === cid ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800"),
+              children: clbl
+            }))
+          }),
+          a.jsxs("div", {
+            className: "lg:col-span-9 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5",
+            children: [
+              a.jsxs("div", {
+                className: "flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3",
+                children: [
+                  a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white capitalize", children: builderCat + " Customization (" + (draft.mode === "dark" ? "Dark Mode" : "Light Mode") + ")" }),
+                  a.jsxs("div", {
+                    className: "flex gap-1.5",
+                    children: [
+                      a.jsx("button", { type: "button", onClick: () => handleToggleDraftMode(draft.mode === "dark" ? "light" : "dark"), className: "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border-none", children: draft.mode === "dark" ? "Switch to ☀️ Light" : "Switch to 🌙 Dark" }),
+                      a.jsx("button", { type: "button", onClick: () => setStudioTab("visual"), className: "px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-black cursor-pointer border-none", children: "👁️ Live Preview" })
+                    ]
+                  })
+                ]
+              }),
+              a.jsx("div", {
+                className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+                children: ({
+                  backgrounds: [["bgColor", "Main Application Background"], ["cardColor", "Card / Surface Background"], ["navColor", "Sidebar Background"], ["headerColor", "Header Background"], ["modalColor", "Modal Background"], ["inputBg", "Form Input Background"], ["bgGradient", "Optional CSS Gradient", "text"]],
+                  typography: [["headingColor", "Main & Section Headings"], ["textColor", "Body & Paragraph Text"], ["sidebarTextColor", "Sidebar & Navigation Text"], ["mutedTextColor", "Muted / Helper / Description"], ["linkColor", "Link Accent Color"], ["fontFamily", "Font Family", "font"], ["baseFontSize", "Base Font Size", "size"]],
+                  buttons: [["primaryColor", "Primary Button Bg"], ["secondaryColor", "Secondary / Hover Accent"], ["buttonTextColor", "Button Label Color"], ["destructiveColor", "Destructive / Delete Bg"], ["successColor", "Success / Save Bg"], ["warningColor", "Warning Button Bg"], ["buttonRadius", "Button Corner Radius", "radius"]],
+                  cards: [["cardColor", "Card Background"], ["borderColor", "Card Border Color"], ["borderRadius", "Card Corner Radius", "radius"], ["headingColor", "Card Title Color"], ["mutedTextColor", "Card Subtitle Color"]],
+                  sidebar: [["navColor", "Sidebar Background"], ["sidebarTextColor", "Menu Item Text"], ["primaryColor", "Active Item Highlight"], ["borderColor", "Sidebar Divider Color"]],
+                  tables: [["tableHeaderBg", "Table Header Background"], ["cardColor", "Table Row Background"], ["headingColor", "Header Text Color"], ["textColor", "Cell Content Color"], ["borderColor", "Table Border Color"]],
+                  forms: [["inputBg", "Input Background"], ["textColor", "Input Text Color"], ["mutedTextColor", "Label & Placeholder Color"], ["borderColor", "Input Border Color"], ["primaryColor", "Focus Ring Color"], ["inputRadius", "Input Corner Radius", "radius"]]
+                }[builderCat] || []).map(renderControlInput)
+              })
+            ]
+          })
+        ]
+      }),
+
+      // TAB 5: ADVANCED COLOUR STUDIO (HEX / RGB / HSL + GRADIENT + COMPLEMENTARY + SAVED PALETTES)
+      studioTab === "colors" && a.jsxs("div", {
+        className: "grid grid-cols-1 lg:grid-cols-2 gap-5",
+        children: [
+          a.jsxs("div", {
+            className: "p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4",
+            children: [
+              a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "🌈 Colour Picker (HEX • RGB • HSL)" }),
+              a.jsxs("div", {
+                className: "flex items-center gap-4",
+                children: [
+                  a.jsx("input", { type: "color", value: studioColor, onChange: e => setStudioColor(e.target.value), className: "w-16 h-16 rounded-2xl cursor-pointer border border-slate-300 p-1" }),
+                  a.jsxs("div", {
+                    className: "flex-1 grid grid-cols-3 gap-2 text-xs",
+                    children: [
+                      a.jsxs("div", { children: [a.jsx("label", { className: "text-[9px] font-black uppercase text-slate-400", children: "HEX" }), a.jsx("input", { value: studioColor, onChange: e => setStudioColor(e.target.value), className: "w-full px-2 py-1.5 rounded-lg border font-mono font-bold text-xs" })] }),
+                      a.jsxs("div", { children: [a.jsx("label", { className: "text-[9px] font-black uppercase text-slate-400", children: "RGB" }), a.jsx("div", { className: "px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 font-mono text-[11px]", children: studioRgb.r + "," + studioRgb.g + "," + studioRgb.b })] }),
+                      a.jsxs("div", { children: [a.jsx("label", { className: "text-[9px] font-black uppercase text-slate-400", children: "HSL" }), a.jsx("div", { className: "px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 font-mono text-[11px]", children: studioHsl.h + "° " + studioHsl.s + "% " + studioHsl.l + "%" })] })
+                    ]
+                  })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "flex flex-wrap gap-2",
+                children: [
+                  ["primaryColor", "Set Primary"], ["secondaryColor", "Set Secondary"], ["bgColor", "Set App Bg"], ["cardColor", "Set Card Bg"], ["navColor", "Set Sidebar"]
+                ].map(([k, lbl]) => a.jsx("button", { key: k, type: "button", onClick: () => { updateDraft({ [k]: studioColor }); z.success("Applied " + studioColor + " to " + lbl); }, className: "px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 rounded-xl text-[11px] font-black border-none cursor-pointer", children: lbl }))
+              }),
+              a.jsxs("div", {
+                className: "space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800",
+                children: [
+                  a.jsx("div", { className: "text-[10px] font-black uppercase text-slate-400", children: "Auto Complementary & Harmony Palette" }),
+                  a.jsx("div", {
+                    className: "grid grid-cols-6 gap-2",
+                    children: Object.entries(compPal).map(([nm, hx]) => a.jsxs("button", {
+                      key: nm, type: "button", onClick: () => setStudioColor(hx),
+                      className: "p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer text-center",
+                      children: [
+                        a.jsx("div", { style: { height: "28px", borderRadius: "8px", backgroundColor: hx } }),
+                        a.jsx("div", { className: "text-[9px] font-bold text-slate-500 mt-1 truncate", children: hx })
+                      ]
+                    }))
+                  })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800",
+                children: [
+                  a.jsx("div", { className: "text-[10px] font-black uppercase text-slate-400", children: "Recently Used Colors" }),
+                  a.jsx("div", {
+                    className: "flex flex-wrap gap-2",
+                    children: (store.recentColors || []).map((rc, i2) => a.jsx("button", { key: rc + i2, type: "button", title: rc, onClick: () => setStudioColor(rc), style: { width: "26px", height: "26px", borderRadius: "8px", backgroundColor: rc, border: "1px solid rgba(128,128,128,0.4)", cursor: "pointer" } }))
+                  })
+                ]
+              })
+            ]
+          }),
+          a.jsxs("div", {
+            className: "p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4",
+            children: [
+              a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "🎨 Gradient Generator & Saved Palettes" }),
+              a.jsx("div", { style: { height: "64px", borderRadius: "14px", background: "linear-gradient(" + gradAngle + "deg, " + gradStart + ", " + gradEnd + ")" } }),
+              a.jsxs("div", {
+                className: "grid grid-cols-3 gap-2 items-center",
+                children: [
+                  a.jsx("input", { type: "color", value: gradStart, onChange: e => setGradStart(e.target.value), className: "w-full h-9 rounded-xl cursor-pointer" }),
+                  a.jsx("input", { type: "color", value: gradEnd, onChange: e => setGradEnd(e.target.value), className: "w-full h-9 rounded-xl cursor-pointer" }),
+                  a.jsx("input", { type: "number", value: gradAngle, onChange: e => setGradAngle(Number(e.target.value) || 135), className: "px-2.5 py-2 rounded-xl border text-xs font-bold", title: "Gradient angle (deg)" })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "flex gap-2",
+                children: [
+                  a.jsx("button", { type: "button", onClick: () => { updateDraft({ bgGradient: "linear-gradient(" + gradAngle + "deg, " + gradStart + ", " + gradEnd + ")" }); z.success("Gradient applied to draft background!"); }, className: "px-3.5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-black border-none cursor-pointer", children: "Apply Gradient to Draft" }),
+                  a.jsx("button", { type: "button", onClick: () => { updateDraft({ bgGradient: "" }); z.success("Cleared background gradient."); }, className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black border-none cursor-pointer", children: "Clear Gradient" })
+                ]
+              }),
+              a.jsxs("div", {
+                className: "pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5",
+                children: [
+                  a.jsxs("div", {
+                    className: "flex gap-2",
+                    children: [
+                      a.jsx("input", { value: newPaletteName, onChange: e => setNewPaletteName(e.target.value), placeholder: "Save current draft palette as...", className: "flex-1 px-3 py-2 rounded-xl border text-xs font-bold" }),
+                      a.jsx("button", {
+                        type: "button",
+                        onClick: async () => {
+                          if (!newPaletteName.trim()) return;
+                          const pal = { id: "pal-" + Date.now(), name: newPaletteName.trim(), colors: [draft.bgColor, draft.cardColor, draft.primaryColor, draft.secondaryColor || draft.accentColor, draft.textColor] };
+                          const nextStore = { ...store, savedPalettes: [pal, ...(store.savedPalettes || [])] };
+                          await window.saveThemeStudioStore(nextStore);
+                          setStore(nextStore);
+                          setNewPaletteName("");
+                          z.success("Saved palette '" + pal.name + "'!");
+                        },
+                        className: "px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black border-none cursor-pointer",
+                        children: "Save"
+                      })
+                    ]
+                  }),
+                  (store.savedPalettes || []).map(pal => a.jsxs("div", {
+                    key: pal.id,
+                    className: "p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2",
+                    children: [
+                      a.jsxs("div", {
+                        className: "flex items-center gap-2",
+                        children: [
+                          a.jsx("span", { className: "text-xs font-black", children: pal.name }),
+                          a.jsx("div", { className: "flex gap-1", children: (pal.colors || []).map((c, i3) => a.jsx("span", { key: i3, style: { width: "14px", height: "14px", borderRadius: "999px", backgroundColor: c, border: "1px solid rgba(128,128,128,0.35)" } })) })
+                        ]
+                      }),
+                      a.jsx("button", {
+                        type: "button",
+                        onClick: () => { const [bg, card, pri, sec, txt] = pal.colors || []; updateDraft({ bgColor: bg, cardColor: card, primaryColor: pri, secondaryColor: sec, textColor: txt, headingColor: txt }); z.success("Applied palette '" + pal.name + "' to draft."); },
+                        className: "px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-[10px] font-black border-none cursor-pointer",
+                        children: "Apply"
+                      })
+                    ]
+                  }))
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+
+      // TAB 6: CUSTOM BRANDING
+      studioTab === "branding" && a.jsxs("div", {
+        className: "p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 max-w-3xl",
+        children: [
+          a.jsxs("div", {
+            children: [
+              a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "🏷️ Custom SaaS Branding" }),
+              a.jsx("p", { className: "text-xs text-slate-500 mt-0.5", children: "Customize brand name, logos, and login visuals. Existing Srinoos branding is preserved wherever fields are left blank." })
+            ]
+          }),
+          a.jsx("div", {
+            className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
+            children: [
+              ["brandName", "Application Brand Name", "Srinoos Coliving"],
+              ["logoUrl", "Main Application Logo URL", "https://..."],
+              ["sidebarLogoUrl", "Sidebar Logo URL", "https://..."],
+              ["loginLogoUrl", "Login Page Logo URL", "https://..."],
+              ["faviconUrl", "Favicon URL", "https://..."],
+              ["loginBg", "Login Page Background CSS / Color", "#080b18"]
+            ].map(([bk, blbl, bph]) => a.jsxs("div", {
+              key: bk, className: "space-y-1",
+              children: [
+                a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: blbl }),
+                a.jsx("input", {
+                  value: store.branding?.[bk] || "",
+                  onChange: e => setStore(prev => ({ ...prev, branding: { ...(prev.branding || {}), [bk]: e.target.value } })),
+                  placeholder: bph,
+                  className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                })
+              ]
+            }))
+          }),
+          a.jsx("button", {
+            type: "button",
+            disabled: isSaving || !isSuperAdmin,
+            onClick: async () => {
+              await window.saveThemeStudioStore(store);
+              if (store.branding?.faviconUrl) {
+                const lnk = document.querySelector("link[rel~='icon']");
+                if (lnk) lnk.href = store.branding.faviconUrl;
+              }
+              z.success("Branding settings saved permanently to Supabase!");
+            },
+            className: "px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black border-none cursor-pointer",
+            children: "💾 Save Branding Settings"
+          })
+        ]
+      }),
+
+      // TAB 7: THEME ASSIGNMENT & PUBLISHING SCOPE
+      studioTab === "assign" && a.jsxs("div", {
+        className: "grid grid-cols-1 lg:grid-cols-12 gap-5",
+        children: [
+          a.jsxs("div", {
+            className: "lg:col-span-7 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4",
+            children: [
+              a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "🎯 Theme Assignment & Publishing Target" }),
+              a.jsx("div", {
+                className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+                children: [
+                  ["GLOBAL", "🌐 Apply Globally (All Panels)"],
+                  ["SUPER_ADMIN", "🛡️ Super Admin Console Only"],
+                  ["ALL_OWNERS", "🏢 All PG Owners"],
+                  ["SELECTED_OWNERS", "👤 Selected PG Owners"],
+                  ["TENANT_PANEL", "🏠 Tenant / Resident Panel"]
+                ].map(([sc, slbl]) => a.jsx("button", {
+                  key: sc, type: "button", onClick: () => setAssignScope(sc),
+                  className: Be("p-3 rounded-2xl text-left text-xs font-black border cursor-pointer", assignScope === sc ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800"),
+                  children: slbl
+                }))
+              }),
+              assignScope === "SELECTED_OWNERS" && a.jsxs("div", {
+                className: "space-y-2 pt-2",
+                children: [
+                  a.jsx("div", { className: "text-[10px] font-black uppercase text-slate-500", children: "Choose Specific PG Owners" }),
+                  a.jsx("div", {
+                    className: "grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto",
+                    children: ownerAccounts.map(o => {
+                      const checked = assignOwnerIds.includes(o.id);
+                      return a.jsxs("label", {
+                        key: o.id,
+                        className: "flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold cursor-pointer",
+                        children: [
+                          a.jsx("input", { type: "checkbox", checked, onChange: e => setAssignOwnerIds(prev => e.target.checked ? [...prev, o.id] : prev.filter(x => x !== o.id)) }),
+                          a.jsx("span", { className: "truncate", children: o.name || o.email })
+                        ]
+                      });
+                    })
+                  })
+                ]
               }),
               a.jsx("button", {
                 type: "button",
-                disabled: isSaving || !isSuperAdmin,
-                onClick: () => setConfirmApplyTheme({ ...defaultTheme, _actionLabel: "Reset to Default Theme" }),
-                className: "px-3.5 py-2 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black cursor-pointer",
-                children: "↺ Default Theme"
+                disabled: isSaving || !isSuperAdmin || (assignScope === "SELECTED_OWNERS" && assignOwnerIds.length === 0),
+                onClick: () => setConfirmPublish({ theme: draft, scope: assignScope, note: "Assigned " + draft.name + " to " + assignScope }),
+                className: "px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black border-none cursor-pointer disabled:opacity-40",
+                children: "🚀 Publish Draft to " + assignScope.replace(/_/g, " ")
               })
+            ]
+          }),
+          a.jsxs("div", {
+            className: "lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3",
+            children: [
+              a.jsx("h4", { className: "font-black text-sm text-slate-900 dark:text-white", children: "📜 Assignment History" }),
+              (store.assignments?.history || []).length === 0
+                ? a.jsx("p", { className: "text-xs text-slate-400", children: "No theme assignments recorded yet." })
+                : (store.assignments?.history || []).map(h => a.jsxs("div", {
+                    key: h.id,
+                    className: "p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs",
+                    children: [
+                      a.jsxs("div", { className: "font-black", children: [h.themeName, " → ", h.scope.replace(/_/g, " ")] }),
+                      a.jsxs("div", { className: "text-[10px] text-slate-400", children: [h.by, " • ", new Date(h.at).toLocaleString("en-IN")] })
+                    ]
+                  }))
             ]
           })
         ]
       }),
 
-      !isSuperAdmin && a.jsx("div", {
-        className: "p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300",
-        children: "🔒 Global Theme Management is restricted to Super Admin accounts. Your workspace automatically inherits the active platform theme."
-      }),
-
-      // Filter Pills
-      a.jsxs("div", {
-        className: "flex flex-wrap items-center justify-between gap-3",
+      // TAB 8: VERSION HISTORY & RECOVERY + COMPARE TWO VERSIONS
+      studioTab === "history" && a.jsxs("div", {
+        className: "space-y-4",
         children: [
-          a.jsx("div", {
-            className: "flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700",
+          compareVersions.length === 2 && a.jsxs("div", {
+            className: "p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-500 space-y-3",
             children: [
-              { id: "ALL", label: "All Templates (9)" },
-              { id: "LIGHT", label: "☀️ Light Themes" },
-              { id: "DARK", label: "🌙 Dark Themes" }
-            ].map(tab => a.jsx("button", {
-              key: tab.id,
-              type: "button",
-              onClick: () => setActiveFilter(tab.id),
-              className: Be("px-3.5 py-1.5 rounded-lg text-xs font-black cursor-pointer border-none transition-all", activeFilter === tab.id ? "bg-indigo-600 text-white shadow-sm" : "bg-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"),
-              children: tab.label
-            }))
+              a.jsxs("div", { className: "flex justify-between items-center", children: [a.jsx("h4", { className: "font-black text-sm text-indigo-600", children: "⚖️ Comparing Two Saved Versions" }), a.jsx("button", { type: "button", onClick: () => setCompareVersions([]), className: "px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-black border-none cursor-pointer", children: "Close" })] }),
+              a.jsx("div", {
+                className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+                children: compareVersions.map(vid => {
+                  const v = (store.versionHistory || []).find(x => x.versionId === vid);
+                  if (!v?.theme) return null;
+                  return a.jsxs("div", {
+                    key: vid, className: "p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs",
+                    children: [
+                      a.jsxs("div", { className: "font-black", children: [v.theme.name, " (", v.status, ")"] }),
+                      a.jsx("div", { className: "text-[10px] text-slate-400", children: new Date(v.timestamp).toLocaleString("en-IN") }),
+                      a.jsxs("div", { className: "flex gap-1.5", children: [v.theme.bgColor, v.theme.cardColor, v.theme.primaryColor, v.theme.textColor].map((c, idx) => a.jsx("span", { key: idx, style: { width: "18px", height: "18px", borderRadius: "6px", backgroundColor: c, border: "1px solid rgba(128,128,128,0.4)" } })) })
+                    ]
+                  });
+                })
+              })
+            ]
           }),
-          a.jsx("span", {
-            className: "text-[11px] font-bold text-slate-500",
-            children: "Previewing never alters the live application until you confirm Apply Theme."
+          a.jsx("div", {
+            className: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden",
+            children: (store.versionHistory || []).length === 0 ? a.jsx("div", { className: "p-10 text-center text-xs font-bold text-slate-400", children: "No version snapshots yet. Save a draft or publish a theme to create version history." }) : a.jsx("div", {
+              className: "divide-y divide-slate-100 dark:divide-slate-800",
+              children: (store.versionHistory || []).map(v => a.jsxs("div", {
+                key: v.versionId,
+                className: "p-4 flex flex-wrap items-center justify-between gap-3",
+                children: [
+                  a.jsxs("div", {
+                    children: [
+                      a.jsxs("div", {
+                        className: "flex items-center gap-2",
+                        children: [
+                          a.jsx("span", { className: Be("px-2 py-0.5 rounded-full text-[9px] font-black uppercase", v.status === "Published" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"), children: v.status }),
+                          a.jsx("strong", { className: "text-xs text-slate-900 dark:text-white", children: v.note || v.theme?.name })
+                        ]
+                      }),
+                      a.jsxs("div", { className: "text-[10px] text-slate-400 mt-0.5", children: ["By ", v.modifiedBy, " • ", new Date(v.timestamp).toLocaleString("en-IN")] })
+                    ]
+                  }),
+                  a.jsxs("div", {
+                    className: "flex items-center gap-2",
+                    children: [
+                      a.jsx("button", { type: "button", onClick: () => setCompareVersions(prev => prev.includes(v.versionId) ? prev.filter(x => x !== v.versionId) : [...prev.slice(-1), v.versionId]), className: "px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-black border-none cursor-pointer", children: "⚖️ Compare" }),
+                      a.jsx("button", { type: "button", onClick: () => { setDraft(v.theme); setStudioTab("visual"); z.success("Loaded version into Draft Editor."); }, className: "px-2.5 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg text-[10px] font-black border-none cursor-pointer", children: "Load Draft" }),
+                      a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: v.theme, scope: "GLOBAL", note: "Restored version: " + (v.theme?.name || v.versionId) }), className: "px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black border-none cursor-pointer", children: "↩ Restore Live" })
+                    ]
+                  })
+                ]
+              }))
+            })
           })
         ]
       }),
 
-      // 9 Ready-Made Full-Project Theme Templates Grid
-      a.jsx("div", {
-        className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5",
-        children: filteredPresets.map(preset => {
-          const isActive = activeTheme?.id === preset.id || (activeTheme?.id && activeTheme.id.startsWith(preset.id + "-"));
-          return a.jsxs("div", {
-            key: preset.id,
-            className: Be("bg-white dark:bg-slate-900 border rounded-3xl overflow-hidden shadow-sm flex flex-col justify-between transition-all", isActive ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-slate-200 dark:border-slate-800 hover:border-indigo-400"),
+      // TAB 9: ACCESSIBILITY & CONTRAST CHECKER
+      studioTab === "contrast" && a.jsxs("div", {
+        className: "p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5",
+        children: [
+          a.jsxs("div", {
+            className: "flex flex-wrap items-center justify-between gap-3",
             children: [
-              // Miniature Isolated Visual Theme Swatch Preview
               a.jsxs("div", {
-                "data-theme-preview-sandbox": "true",
-                style: { backgroundColor: preset.bgColor, padding: "14px", borderBottom: "1px solid " + preset.borderColor, fontFamily: preset.fontFamily },
                 children: [
-                  a.jsxs("div", {
-                    style: { display: "grid", gridTemplateColumns: "54px 1fr", gap: "8px", height: "110px", borderRadius: "10px", overflow: "hidden", border: "1px solid " + preset.borderColor, backgroundColor: preset.bgColor },
-                    children: [
-                      // Mini Sidebar
-                      a.jsxs("div", {
-                        style: { backgroundColor: preset.navColor, borderRight: "1px solid " + preset.borderColor, padding: "8px 6px", display: "flex", flexDirection: "column", gap: "5px" },
-                        children: [
-                          a.jsx("div", { style: { height: "8px", width: "80%", borderRadius: "4px", backgroundColor: preset.primaryColor } }),
-                          a.jsx("div", { style: { height: "6px", width: "90%", borderRadius: "3px", backgroundColor: preset.borderColor } }),
-                          a.jsx("div", { style: { height: "6px", width: "75%", borderRadius: "3px", backgroundColor: preset.borderColor } }),
-                          a.jsx("div", { style: { height: "6px", width: "65%", borderRadius: "3px", backgroundColor: preset.borderColor } })
-                        ]
-                      }),
-                      // Mini Main Content
-                      a.jsxs("div", {
-                        style: { padding: "8px", display: "flex", flexDirection: "column", gap: "6px" },
-                        children: [
-                          a.jsxs("div", {
-                            style: { display: "flex", justifyContent: "space-between", alignItems: "center" },
-                            children: [
-                              a.jsx("div", { style: { height: "7px", width: "45%", borderRadius: "3px", backgroundColor: preset.textColor, opacity: 0.85 } }),
-                              a.jsx("div", { style: { height: "14px", width: "42px", borderRadius: "5px", background: "linear-gradient(135deg, " + preset.primaryColor + ", " + (preset.secondaryColor || preset.accentColor) + ")" } })
-                            ]
-                          }),
-                          a.jsx("div", {
-                            style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "5px" },
-                            children: [0, 1, 2].map(idx => a.jsxs("div", {
-                              key: idx,
-                              style: { backgroundColor: preset.cardColor, border: "1px solid " + preset.borderColor, borderRadius: "6px", padding: "6px" },
-                              children: [
-                                a.jsx("div", { style: { height: "4px", width: "60%", borderRadius: "2px", backgroundColor: preset.mutedTextColor, opacity: 0.5, marginBottom: "4px" } }),
-                                a.jsx("div", { style: { height: "7px", width: "80%", borderRadius: "3px", backgroundColor: idx === 0 ? preset.primaryColor : preset.textColor, opacity: 0.9 } })
-                              ]
-                            }))
-                          }),
-                          a.jsx("div", {
-                            style: { flex: 1, backgroundColor: preset.cardColor, border: "1px solid " + preset.borderColor, borderRadius: "6px", padding: "6px", display: "flex", flexDirection: "column", gap: "4px" },
-                            children: [
-                              a.jsx("div", { style: { height: "5px", width: "100%", borderRadius: "2px", backgroundColor: preset.borderColor } }),
-                              a.jsx("div", { style: { height: "5px", width: "85%", borderRadius: "2px", backgroundColor: preset.borderColor, opacity: 0.7 } })
-                            ]
-                          })
-                        ]
-                      })
-                    ]
-                  }),
-                  // Color Palette Swatches
-                  a.jsxs("div", {
-                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "10px" },
-                    children: [
-                      a.jsx("div", {
-                        style: { display: "flex", gap: "5px" },
-                        children: [preset.bgColor, preset.cardColor, preset.primaryColor, preset.secondaryColor || preset.accentColor, preset.textColor].map((col, ci) => a.jsx("span", {
-                          key: ci,
-                          title: col,
-                          style: { width: "16px", height: "16px", borderRadius: "999px", backgroundColor: col, border: "1px solid rgba(128,128,128,0.35)", display: "inline-block" }
-                        }))
-                      }),
-                      a.jsx("span", {
-                        style: { fontSize: "9px", fontWeight: 800, textTransform: "uppercase", padding: "2px 8px", borderRadius: "999px", backgroundColor: preset.cardColor, color: preset.textColor, border: "1px solid " + preset.borderColor },
-                        children: preset.supportsModeSwitch ? (preset.mode === "dark" ? "🌙 Dark + Light" : "☀️ Light + Dark") : (preset.mode === "dark" ? "🌙 Dark" : "☀️ Light")
-                      })
-                    ]
-                  })
+                  a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: "♿ WCAG 2.1 Accessibility & Contrast Audit" }),
+                  a.jsx("p", { className: "text-xs text-slate-500 mt-0.5", children: "Ensures every text, heading, button, sidebar, and input label stays crisp and readable." })
                 ]
               }),
-
-              // Card Info & Action Buttons
-              a.jsxs("div", {
-                className: "p-5 space-y-4 flex-1 flex flex-col justify-between",
-                children: [
-                  a.jsxs("div", {
-                    className: "space-y-1.5",
-                    children: [
-                      a.jsxs("div", {
-                        className: "flex items-center justify-between gap-2",
-                        children: [
-                          a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: preset.name }),
-                          isActive
-                            ? a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800", children: "✓ Active Live" })
-                            : a.jsx("span", { className: "px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300", children: preset.tag })
-                        ]
-                      }),
-                      a.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400 leading-relaxed", children: preset.description }),
-                      a.jsxs("div", {
-                        className: "flex flex-wrap gap-2 pt-1 text-[10px] font-bold text-slate-400",
-                        children: [
-                          a.jsxs("span", { children: ["Radius: ", preset.borderRadius] }),
-                          a.jsx("span", { children: "•" }),
-                          a.jsxs("span", { children: ["Primary: ", preset.primaryColor] })
-                        ]
-                      })
-                    ]
-                  }),
-                  a.jsxs("div", {
-                    className: "grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800",
-                    children: [
-                      a.jsx("button", {
-                        type: "button",
-                        onClick: () => openIsolatedPreview(preset),
-                        className: "px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-black cursor-pointer border-none transition-all",
-                        children: "👁️ Preview"
-                      }),
-                      a.jsx("button", {
-                        type: "button",
-                        disabled: isSaving || !isSuperAdmin,
-                        onClick: () => setConfirmApplyTheme(preset),
-                        className: Be("px-3.5 py-2.5 rounded-xl text-xs font-black cursor-pointer border-none transition-all", isActive ? "bg-emerald-600 text-white" : "bg-indigo-600 hover:bg-indigo-700 text-white"),
-                        children: isActive ? "✓ Active" : "Apply Theme"
-                      })
-                    ]
-                  })
-                ]
+              a.jsx("button", {
+                type: "button",
+                onClick: () => { updateDraft(studio.autoFixContrast(draft)); z.success("Auto-fixed all low-contrast pairs to WCAG AA+!"); },
+                className: "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black border-none cursor-pointer",
+                children: "✨ Auto-Fix All Contrast Issues"
               })
             ]
-          });
-        })
-      }),
-
-      // FULL-SCREEN ISOLATED LIVE THEME PREVIEW MODAL (Never changes live app theme!)
-      previewModalTheme && pv && a.jsx("div", {
-        className: "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6",
-        onClick: () => setPreviewModalTheme(null),
-        children: a.jsxs("div", {
-          className: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl w-full max-w-5xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col",
-          onClick: ev => ev.stopPropagation(),
-          children: [
-            // Preview Modal Top Toolbar
-            a.jsxs("div", {
-              className: "px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950",
+          }),
+          a.jsx("div", {
+            className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+            children: contrastAudit.checks.map(ck => a.jsxs("div", {
+              key: ck.id,
+              className: Be("p-4 rounded-2xl border flex items-center justify-between gap-3", ck.pass ? "border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/10" : "border-rose-300 bg-rose-50/50 dark:bg-rose-950/20"),
               children: [
                 a.jsxs("div", {
+                  className: "flex items-center gap-3",
                   children: [
+                    a.jsx("div", { style: { width: "44px", height: "36px", borderRadius: "10px", backgroundColor: ck.bg, color: ck.fg, border: "1px solid rgba(128,128,128,0.3)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: "13px" }, children: "Aa" }),
                     a.jsxs("div", {
-                      className: "flex items-center gap-2",
                       children: [
-                        a.jsx("span", { className: "px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300", children: "Isolated Live Preview — Live App Unchanged" }),
-                        a.jsx("h3", { className: "font-black text-base text-slate-900 dark:text-white", children: pv.name })
+                        a.jsx("div", { className: "font-black text-xs text-slate-900 dark:text-white", children: ck.label }),
+                        a.jsxs("div", { className: "text-[10px] font-mono text-slate-500", children: [ck.fg, " on ", ck.bg] })
                       ]
-                    }),
-                    a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Inspect all key screens below before applying this theme globally." })
-                  ]
-                }),
-                a.jsxs("div", {
-                  className: "flex flex-wrap items-center gap-2",
-                  children: [
-                    previewModalTheme.supportsModeSwitch && previewModalTheme.altVariant && a.jsxs("div", {
-                      className: "flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl",
-                      children: [
-                        a.jsx("button", {
-                          type: "button",
-                          onClick: () => setPreviewVariantMode("default"),
-                          className: Be("px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer border-none", previewVariantMode === "default" ? "bg-indigo-600 text-white" : "bg-transparent text-slate-600 dark:text-slate-300"),
-                          children: previewModalTheme.mode === "dark" ? "🌙 Dark" : "☀️ Light"
-                        }),
-                        a.jsx("button", {
-                          type: "button",
-                          onClick: () => setPreviewVariantMode("alt"),
-                          className: Be("px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer border-none", previewVariantMode === "alt" ? "bg-indigo-600 text-white" : "bg-transparent text-slate-600 dark:text-slate-300"),
-                          children: previewModalTheme.altVariant.mode === "dark" ? "🌙 Dark" : "☀️ Light"
-                        })
-                      ]
-                    }),
-                    isSuperAdmin && a.jsx("button", {
-                      type: "button",
-                      onClick: () => setConfirmApplyTheme(pv),
-                      className: "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer border-none",
-                      children: "✓ Apply This Theme Globally"
-                    }),
-                    a.jsx("button", {
-                      type: "button",
-                      onClick: () => setPreviewModalTheme(null),
-                      className: "px-3 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-black cursor-pointer border-none",
-                      children: "✕ Close"
                     })
                   ]
+                }),
+                a.jsxs("div", {
+                  className: "text-right",
+                  children: [
+                    a.jsxs("div", { className: "font-black text-sm", children: [ck.ratio, ":1"] }),
+                    a.jsx("span", { className: Be("px-2 py-0.5 rounded-full text-[9px] font-black", ck.pass ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"), children: ck.level })
+                  ]
                 })
               ]
-            }),
-
-            // 7-Page Screen Switcher Bar
-            a.jsx("div", {
-              className: "px-5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-slate-900",
-              children: [
-                { id: "LOGIN", label: "🔐 Login" },
-                { id: "SUPER_ADMIN", label: "🛡️ Super Admin" },
-                { id: "OWNER", label: "🏢 PG Owner Hub" },
-                { id: "TENANT", label: "🏠 Tenant Panel" },
-                { id: "FINANCE", label: "💰 Finance" },
-                { id: "TENANTS", label: "👥 Tenants" },
-                { id: "REPORTS", label: "📊 Reports" }
-              ].map(sc => a.jsx("button", {
-                key: sc.id,
-                type: "button",
-                onClick: () => setPreviewScreen(sc.id),
-                className: Be("px-3 py-1.5 rounded-lg text-xs font-black whitespace-nowrap cursor-pointer border-none transition-all", previewScreen === sc.id ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900"),
-                children: sc.label
-              }))
-            }),
-
-            // Isolated Realistic Application Preview Canvas
-            a.jsx("div", {
-              "data-theme-preview-sandbox": "true",
-              className: "flex-1 overflow-auto",
-              children: renderPreviewScreen(pv, previewScreen)
-            })
-          ]
-        })
+            }))
+          })
+        ]
       }),
 
-      // APPLY THEME CONFIRMATION MODAL
-      confirmApplyTheme && a.jsx("div", {
+      // PUBLISH CONFIRMATION MODAL
+      confirmPublish && a.jsx("div", {
         className: "fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4",
-        onClick: () => !isSaving && setConfirmApplyTheme(null),
+        onClick: () => !isSaving && setConfirmPublish(null),
         children: a.jsxs("div", {
-          className: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-left",
           onClick: ev => ev.stopPropagation(),
+          className: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 text-left",
           children: [
             a.jsxs("div", {
-              className: "space-y-1",
               children: [
-                a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: confirmApplyTheme._actionLabel || "Confirm Global Theme Change" }),
-                a.jsxs("h3", { className: "text-lg font-black text-slate-900 dark:text-white pt-1", children: ["Apply \"", confirmApplyTheme.name, "\" across the entire SaaS?"] }),
-                a.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400 leading-relaxed", children: "This will immediately update Super Admin Console, PG Owner Hub, Tenant Panel, Login & Registration screens across all devices and save permanently to Supabase. Your current theme will be saved so you can restore it anytime." })
+                a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700", children: "Confirm Publish" }),
+                a.jsxs("h3", { className: "text-lg font-black text-slate-900 dark:text-white mt-1", children: ["Publish \"", confirmPublish.theme.name, "\"?"] }),
+                a.jsxs("p", { className: "text-xs text-slate-500 mt-1", children: ["Target Scope: ", a.jsx("strong", { children: confirmPublish.scope.replace(/_/g, " ") }), ". Your previous theme is automatically saved in Version History so you can revert anytime."] })
               ]
             }),
-            a.jsxs("div", {
-              className: "p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs",
-              children: [
-                a.jsxs("div", {
-                  children: [
-                    a.jsx("div", { className: "font-black text-slate-900 dark:text-white", children: confirmApplyTheme.name }),
-                    a.jsxs("div", { className: "text-[11px] text-slate-500", children: ["Mode: ", confirmApplyTheme.mode === "dark" ? "Dark" : "Light", " • Radius: ", confirmApplyTheme.borderRadius || "14px"] })
-                  ]
-                }),
-                a.jsx("div", {
-                  className: "flex gap-1.5",
-                  children: [confirmApplyTheme.bgColor, confirmApplyTheme.cardColor, confirmApplyTheme.primaryColor].map((c, idx) => a.jsx("span", { key: idx, style: { width: "18px", height: "18px", borderRadius: "999px", backgroundColor: c, border: "1px solid rgba(128,128,128,0.4)" } }))
-                })
-              ]
+            studio.auditThemeContrast(confirmPublish.theme).issues.length > 0 && a.jsx("div", {
+              className: "p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800",
+              children: "⚠️ Warning: This theme has " + studio.auditThemeContrast(confirmPublish.theme).issues.length + " low-contrast pair(s). Consider running Auto-Fix in Contrast Checker."
             }),
             a.jsxs("div", {
-              className: "flex items-center justify-end gap-2 pt-2",
+              className: "flex justify-end gap-2 pt-2",
               children: [
-                a.jsx("button", {
-                  type: "button",
-                  disabled: isSaving,
-                  onClick: () => setConfirmApplyTheme(null),
-                  className: "px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-black cursor-pointer border-none",
-                  children: "Cancel"
-                }),
-                a.jsx("button", {
-                  type: "button",
-                  disabled: isSaving,
-                  onClick: () => executeApplyGlobalTheme(confirmApplyTheme),
-                  className: "px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer border-none shadow-md",
-                  children: isSaving ? "Applying..." : "Confirm & Apply Globally"
-                })
+                a.jsx("button", { type: "button", disabled: isSaving, onClick: () => setConfirmPublish(null), className: "px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black border-none cursor-pointer", children: "Cancel" }),
+                a.jsx("button", { type: "button", disabled: isSaving, onClick: handleExecutePublish, className: "px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black border-none cursor-pointer", children: isSaving ? "Publishing..." : "Confirm & Publish Live" })
               ]
             })
           ]
