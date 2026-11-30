@@ -12,9 +12,9 @@
         --bg-card: #FFFFFF;
         --bg-input: #FFFFFF;
         --text-primary: #0F172A;
-        --text-secondary: #334155;
-        --border-subtle: #E2E8F0;
-        --border-input: #E2E8F0;
+        --text-secondary: #1E293B;
+        --border-subtle: #CBD5E1;
+        --border-input: #94A3B8;
         --btn-primary-bg: #0D9488;
         --btn-primary-text: #FFFFFF;
         --accent-primary: #0D9488;
@@ -5054,15 +5054,26 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-blue-700, .text-blue-600 { color: #93c5fd !important; }
     .dark\:text-slate-900 { color: ${headingColor} !important; }
     ` : `
-    /* Light-Mode Dark-Text Safety: prevent white/pale text on converted light cards, sidebars, headers & modals */
+    /* Light-Mode Dark-Text Safety: prevent faint, transparent, or white-on-light text anywhere */
     div.bg-slate-900 .text-white, div.bg-slate-800 .text-white, div.bg-slate-950 .text-white,
     section.bg-slate-900 .text-white, aside .text-white, nav .text-white, header .text-white,
     .bg-white .text-white, .bg-slate-50 .text-white,
     .text-slate-100, .text-slate-200, .text-slate-300 {
-      color: ${headingColor} !important;
+      color: #0F172A !important;
+      opacity: 1 !important;
     }
     div.bg-slate-900, div.bg-slate-800, div.bg-slate-950, section.bg-slate-900 {
-      color: ${textColor} !important;
+      color: #1E293B !important;
+    }
+    /* Theme Customizer / Inspector Labels & Form Field Labels — ALWAYS Crisp Dark in Light Mode */
+    label, label:hover, label:focus, label:active,
+    .srinoos-inspector-label, .srinoos-inspector-label:hover, .srinoos-inspector-label:focus, .srinoos-inspector-label:active {
+      color: #0F172A !important;
+      opacity: 1 !important;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), textarea, select {
+      border-color: #94A3B8 !important;
+      color: #0F172A !important;
     }
     `}
 
@@ -5084,7 +5095,7 @@ window.applyGlobalThemeToDOM = (cfg) => {
       color: ${accentColor} !important;
     }
     th { color: ${headingColor} !important; font-weight: 800 !important; }
-    td, label { color: ${textColor} !important; }
+    td { color: ${textColor} !important; } label { color: ${isDark ? textColor : "#0F172A"} !important; opacity: 1 !important; } .srinoos-inspector-label { color: ${isDark ? "#F8FAFC" : "#0F172A"} !important; opacity: 1 !important; }
     ::placeholder { color: ${mutedTextColor} !important; opacity: 0.9 !important; }
 
     /* Preserve Crisp White / Brand Text Inside ALL Primary, Dark, Gradient & Colored Status Buttons/Badges */
@@ -5625,7 +5636,7 @@ function SuperAdminThemeManagementConsole() {
         key,
         className: "space-y-1",
         children: [
-          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsx("label", { className: "srinoos-inspector-label block text-[10px] font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 opacity-100", children: label }),
           a.jsxs("select", {
             value: val,
             onChange: e => updateDraft({ [key]: e.target.value }),
@@ -5647,12 +5658,12 @@ function SuperAdminThemeManagementConsole() {
         key,
         className: "space-y-1",
         children: [
-          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsx("label", { className: "srinoos-inspector-label block text-[10px] font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 opacity-100", children: label }),
           a.jsx("div", {
             className: "flex flex-wrap gap-1",
             children: opts.map(o => a.jsx("button", {
               key: o, type: "button", onClick: () => updateDraft({ [key]: o }),
-              className: Be("px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer border", val === o ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"),
+              className: Be("px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer border", val === o ? "bg-indigo-600 text-white border-indigo-600" : "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-400 dark:border-slate-600 hover:border-slate-600"),
               children: o
             }))
           })
@@ -5664,7 +5675,7 @@ function SuperAdminThemeManagementConsole() {
         key,
         className: "space-y-1",
         children: [
-          a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+          a.jsx("label", { className: "srinoos-inspector-label block text-[10px] font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 opacity-100", children: label }),
           a.jsx("input", { type: "text", value: val, onChange: e => updateDraft({ [key]: e.target.value }), placeholder: "e.g. linear-gradient(135deg, #0f172a, #1e1b4b)", className: "w-full px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono" })
         ]
       });
@@ -5673,7 +5684,7 @@ function SuperAdminThemeManagementConsole() {
       key,
       className: "space-y-1",
       children: [
-        a.jsx("label", { className: "text-[10px] font-black uppercase text-slate-500", children: label }),
+        a.jsx("label", { className: "srinoos-inspector-label block text-[10px] font-black uppercase tracking-wider text-slate-900 dark:text-slate-100 opacity-100", children: label }),
         a.jsxs("div", {
           className: "flex items-center gap-2",
           children: [
