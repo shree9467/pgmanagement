@@ -3105,69 +3105,185 @@ window.SRINOOS_THEME_STUDIO = (() => {
     };
   };
 
-  const makeTemplate = (id, name, tag, mode, bg, card, nav, header, primary, secondary, text, muted, border, radius, shadow, font, desc, alt) => ({
-    id, name, tag, mode,
-    supportsModeSwitch: !!alt,
-    bgColor: bg,
-    cardColor: card,
-    navColor: nav,
-    headerColor: header,
-    modalColor: card,
-    dropdownColor: card,
-    tableBg: card,
-    tableHeaderBg: mode === "dark" ? bg : nav,
-    tableAltRowBg: mode === "dark" ? "rgba(255,255,255,0.02)" : "rgba(15,23,42,0.02)",
-    inputBg: mode === "dark" ? bg : "#ffffff",
-    primaryColor: primary,
-    secondaryColor: secondary,
-    accentColor: secondary,
-    buttonTextColor: getContrastRatio("#ffffff", primary) >= 4.5 ? "#ffffff" : "#09090b",
-    destructiveColor: "#ef4444",
-    successColor: "#10b981",
-    warningColor: "#f59e0b",
-    textColor: text,
-    headingColor: text,
-    sidebarTextColor: mode === "dark" ? "#e2e8f0" : text,
-    mutedTextColor: muted,
-    placeholderColor: muted,
-    linkColor: primary,
-    borderColor: border,
-    borderRadius: radius,
-    buttonRadius: "10px",
-    inputRadius: "10px",
-    sidebarWidth: "248px",
-    baseFontSize: "14px",
-    headingWeight: "800",
-    lineHeight: "1.5",
-    letterSpacing: "-0.01em",
-    shadowStyle: shadow,
-    fontFamily: font,
-    bgGradient: "",
-    description: desc,
-    altVariant: alt || null
-  });
+  const makeTemplate = (id, name, tag, mode, bg, card, nestedCard, nav, header, primary, secondary, text, heading, muted, border, radius, shadow, font, desc, alt) => {
+    const btnTxt = getContrastRatio("#ffffff", primary) >= 4.5 ? "#ffffff" : "#0f172a";
+    const secBtnBg = mode === "dark" ? "#334155" : "#1e293b";
+    const secBtnTxt = "#f8fafc";
+    const outlineBg = mode === "dark" ? nestedCard : "#ffffff";
+    const outlineTxt = heading;
+    const inputBg = mode === "dark" ? bg : "#ffffff";
+    const inputBorder = mode === "dark" ? "#475569" : border;
+    return {
+      id, name, tag, mode,
+      supportsModeSwitch: !!alt,
+      bgColor: bg,
+      cardColor: card,
+      nestedCardColor: nestedCard,
+      navColor: nav,
+      headerColor: header,
+      modalColor: card,
+      dropdownColor: card,
+      tableBg: card,
+      tableHeaderBg: nestedCard,
+      tableAltRowBg: mode === "dark" ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.025)",
+      inputBg,
+      inputBorderColor: inputBorder,
+      primaryColor: primary,
+      secondaryColor: secondary,
+      accentColor: primary,
+      buttonTextColor: btnTxt,
+      secondaryBtnBg: secBtnBg,
+      secondaryBtnText: secBtnTxt,
+      outlineBtnBg: outlineBg,
+      outlineBtnText: outlineTxt,
+      destructiveColor: "#dc2626",
+      successColor: "#059669",
+      warningColor: "#d97706",
+      textColor: text,
+      headingColor: heading,
+      sidebarTextColor: heading,
+      mutedTextColor: muted,
+      placeholderColor: muted,
+      linkColor: primary,
+      borderColor: border,
+      borderRadius: radius,
+      buttonRadius: "10px",
+      inputRadius: "10px",
+      sidebarWidth: "248px",
+      baseFontSize: "14px",
+      headingWeight: "800",
+      lineHeight: "1.5",
+      letterSpacing: "-0.01em",
+      shadowStyle: shadow,
+      fontFamily: font,
+      bgGradient: "",
+      description: desc,
+      altVariant: alt || null
+    };
+  };
 
   const TEMPLATES = [
-    makeTemplate("modern-saas", "Modern SaaS", "SaaS Flagship", "light", "#f8fafc", "#ffffff", "#ffffff", "#ffffff", "#4f46e5", "#7c3aed", "#0f172a", "#475569", "#e2e8f0", "14px", "0 4px 20px -2px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif", "Crisp indigo-violet SaaS workspace with airy cards and balanced elevation.", { mode: "dark", bgColor: "#0b1120", cardColor: "#111827", navColor: "#090f1d", headerColor: "#0f172a", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e293b" }),
-    makeTemplate("premium-minimal", "Premium Minimal", "Minimalist", "light", "#ffffff", "#fafafa", "#fafafa", "#ffffff", "#18181b", "#3f3f46", "#09090b", "#52525b", "#e4e4e7", "10px", "0 1px 3px rgba(0,0,0,0.05)", "'Inter', system-ui, sans-serif", "Architectural monochrome minimalism with razor-sharp borders and distraction-free surfaces.", { mode: "dark", bgColor: "#09090b", cardColor: "#121215", navColor: "#0c0c0f", headerColor: "#09090b", primaryColor: "#e4e4e7", secondaryColor: "#a1a1aa", buttonTextColor: "#09090b", textColor: "#fafafa", headingColor: "#ffffff", mutedTextColor: "#a1a1aa", borderColor: "#27272a" }),
-    makeTemplate("stripe-inspired", "Stripe Inspired", "Fintech Clarity", "light", "#f6f9fc", "#ffffff", "#ffffff", "#ffffff", "#635bff", "#00b4d8", "#0a2540", "#425466", "#e3e8ee", "14px", "0 6px 24px -4px rgba(10,37,64,0.08)", "'Inter', -apple-system, sans-serif", "Signature Stripe blurple accents with pristine slate surfaces and fintech hierarchy.", { mode: "dark", bgColor: "#0a192f", cardColor: "#112240", navColor: "#091529", headerColor: "#0d1b33", primaryColor: "#7a73ff", secondaryColor: "#00d4ff", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e3a5f" }),
-    makeTemplate("linear-inspired", "Linear Inspired", "Linear Dark", "dark", "#080b18", "#0f172a", "#0b0f19", "#0b0f19", "#6366f1", "#8b5cf6", "#ffffff", "#cbd5e1", "#1e293b", "14px", "0 12px 32px -8px rgba(0,0,0,0.55)", "'Inter', system-ui, sans-serif", "Deep obsidian workspace with luminous indigo accents and ultra-crisp 1px borders.", { mode: "light", bgColor: "#f8f9fc", cardColor: "#ffffff", navColor: "#f4f5f8", headerColor: "#ffffff", textColor: "#111827", headingColor: "#0f172a", mutedTextColor: "#4b5563", borderColor: "#e5e7eb" }),
-    makeTemplate("vercel-inspired", "Vercel Inspired", "Geist Mono", "dark", "#000000", "#0a0a0a", "#050505", "#000000", "#ffffff", "#38bdf8", "#fafafa", "#a1a1aa", "#262626", "10px", "0 8px 24px rgba(0,0,0,0.65)", "'Inter', ui-sans-serif, sans-serif", "High-contrast pitch-black Geist design system with razor-crisp surfaces.", { mode: "light", bgColor: "#ffffff", cardColor: "#fafafa", navColor: "#fafafa", headerColor: "#ffffff", primaryColor: "#000000", secondaryColor: "#0070f3", buttonTextColor: "#ffffff", textColor: "#111111", headingColor: "#000000", mutedTextColor: "#52525b", borderColor: "#eaeaea" }),
-    makeTemplate("luxury-executive", "Luxury Executive", "Gold & Slate", "dark", "#0c0a09", "#1c1917", "#141210", "#141210", "#d97706", "#f59e0b", "#fafaf9", "#d6d3d1", "#292524", "16px", "0 14px 36px -8px rgba(0,0,0,0.6)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Executive espresso-obsidian palette with refined warm gold highlights.", { mode: "light", bgColor: "#fafaf9", cardColor: "#ffffff", navColor: "#f5f5f4", headerColor: "#ffffff", primaryColor: "#b45309", secondaryColor: "#d97706", textColor: "#1c1917", headingColor: "#0c0a09", mutedTextColor: "#57534e", borderColor: "#e7e5e4" }),
-    makeTemplate("modern-business", "Modern Business", "Enterprise", "light", "#f1f5f9", "#ffffff", "#ffffff", "#0f172a", "#1d4ed8", "#0284c7", "#0f172a", "#475569", "#cbd5e1", "12px", "0 2px 10px rgba(15,23,42,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif", "High-trust corporate navy and royal blue palette built for financial clarity.", { mode: "dark", bgColor: "#0a1120", cardColor: "#111c33", navColor: "#0c1425", headerColor: "#0d1526", primaryColor: "#3b82f6", secondaryColor: "#38bdf8", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1e3a5f" }),
-    makeTemplate("clean-corporate", "Clean Corporate", "Boardroom", "light", "#f8fafc", "#ffffff", "#f1f5f9", "#ffffff", "#0f172a", "#334155", "#0f172a", "#475569", "#dbe2ea", "10px", "0 2px 8px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif", "Structured slate-and-navy corporate UI with disciplined borders and dense data clarity.", { mode: "dark", bgColor: "#0f172a", cardColor: "#1e293b", navColor: "#0b1120", headerColor: "#0f172a", primaryColor: "#38bdf8", secondaryColor: "#60a5fa", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#cbd5e1", borderColor: "#334155" }),
-    makeTemplate("soft-minimal", "Soft Minimal", "Notion Calm", "light", "#fbfbfa", "#ffffff", "#f7f6f3", "#fbfbfa", "#2f3437", "#2383e2", "#37352f", "#6b6a65", "#e9e9e7", "12px", "0 1px 4px rgba(15,15,15,0.04)", "ui-sans-serif, -apple-system, sans-serif", "Warm paper surfaces and calm stone navigation inspired by Notion's editorial clarity.", { mode: "dark", bgColor: "#191919", cardColor: "#202020", navColor: "#1f1f1f", headerColor: "#191919", primaryColor: "#2383e2", secondaryColor: "#529cca", textColor: "#ebeced", headingColor: "#ffffff", mutedTextColor: "#9b9a97", borderColor: "#2f2f2f" }),
-    makeTemplate("glassmorphism", "Glassmorphism", "Frosted Glass", "dark", "#0b1026", "#131b3a", "#0d1430", "#0d1430", "#818cf8", "#38bdf8", "#f8fafc", "#cbd5e1", "#2a3566", "18px", "0 12px 40px -8px rgba(15,23,42,0.65)", "'Inter', system-ui, sans-serif", "Translucent midnight indigo surfaces with luminous sky-violet accents.", { mode: "light", bgColor: "#eef2ff", cardColor: "#ffffff", navColor: "#f5f7ff", headerColor: "#ffffff", primaryColor: "#4f46e5", secondaryColor: "#0284c7", textColor: "#1e1b4b", headingColor: "#1e1b4b", mutedTextColor: "#4338ca", borderColor: "#c7d2fe" }),
-    makeTemplate("material-modern", "Material Modern", "Material 3", "light", "#f5f7fb", "#ffffff", "#eff3fa", "#ffffff", "#1a73e8", "#0b57d0", "#1f1f1f", "#444746", "#d3e3fd", "16px", "0 3px 12px rgba(26,115,232,0.08)", "'Inter', 'Roboto', system-ui, sans-serif", "Google Material 3 inspired tonal surfaces, pill accents, and effortless readability.", { mode: "dark", bgColor: "#111318", cardColor: "#1b1f27", navColor: "#161920", headerColor: "#161920", primaryColor: "#8ab4f8", secondaryColor: "#669df6", buttonTextColor: "#09090b", textColor: "#e3e3e3", headingColor: "#ffffff", mutedTextColor: "#c4c7c5", borderColor: "#2d333f" }),
-    makeTemplate("elegant-neutral", "Elegant Neutral", "Ramp Stone", "light", "#f7f7f5", "#ffffff", "#f2f1ed", "#ffffff", "#1f2937", "#059669", "#111827", "#525252", "#e5e5e0", "12px", "0 2px 10px rgba(0,0,0,0.04)", "'Inter', system-ui, sans-serif", "Warm neutral stone palette with subtle emerald financial accents inspired by Ramp.", { mode: "dark", bgColor: "#141413", cardColor: "#1d1d1b", navColor: "#181816", headerColor: "#181816", primaryColor: "#10b981", secondaryColor: "#34d399", textColor: "#f5f5f4", headingColor: "#ffffff", mutedTextColor: "#a8a29e", borderColor: "#2e2e2b" }),
-    makeTemplate("professional-blue", "Professional Blue", "Azure Pro", "light", "#f0f7ff", "#ffffff", "#ffffff", "#ffffff", "#0284c7", "#2563eb", "#0c4a6e", "#475569", "#bae6fd", "14px", "0 4px 18px -2px rgba(2,132,199,0.08)", "'Inter', system-ui, sans-serif", "Fresh ocean-azure business interface designed for high clarity across tables and forms.", { mode: "dark", bgColor: "#061523", cardColor: "#0b2239", navColor: "#081a2c", headerColor: "#081a2c", primaryColor: "#38bdf8", secondaryColor: "#60a5fa", buttonTextColor: "#061523", textColor: "#f0f9ff", headingColor: "#ffffff", mutedTextColor: "#bae6fd", borderColor: "#164e63" }),
-    makeTemplate("emerald-business", "Emerald Business", "Jade Growth", "light", "#f0fdf4", "#ffffff", "#ffffff", "#ffffff", "#059669", "#0d9488", "#064e3b", "#3f6257", "#bbf7d0", "14px", "0 4px 18px -2px rgba(5,150,105,0.08)", "'Inter', system-ui, sans-serif", "Vibrant emerald-and-teal financial dashboard optimized for revenue & occupancy KPIs.", { mode: "dark", bgColor: "#04130f", cardColor: "#07231b", navColor: "#051a14", headerColor: "#051a14", primaryColor: "#10b981", secondaryColor: "#14b8a6", textColor: "#ecfdf5", headingColor: "#ffffff", mutedTextColor: "#a7f3d0", borderColor: "#0f3d30" }),
-    makeTemplate("premium-dark", "Premium Dark", "Midnight Cyber", "dark", "#030712", "#0b1120", "#050811", "#050914", "#06b6d4", "#6366f1", "#f8fafc", "#94a3b8", "#1e293b", "16px", "0 14px 36px -8px rgba(0,0,0,0.65)", "'Inter', system-ui, sans-serif", "Pitch-midnight luxury dark theme with luminous cyan-and-indigo accents.", null),
-    makeTemplate("midnight-executive", "Midnight Executive", "Deep Sapphire", "dark", "#070b14", "#0f172a", "#0a101d", "#0a101d", "#3b82f6", "#60a5fa", "#f8fafc", "#94a3b8", "#1e293b", "14px", "0 12px 32px rgba(0,0,0,0.6)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Deep sapphire executive command center with ultra-legible white-on-navy contrast.", null),
-    makeTemplate("modern-purple", "Modern Purple", "Violet Studio", "dark", "#0d0818", "#171029", "#110b20", "#110b20", "#9333ea", "#c084fc", "#faf5ff", "#d8b4fe", "#2e1f4d", "16px", "0 12px 34px rgba(15,5,35,0.65)", "'Inter', system-ui, sans-serif", "Rich amethyst-obsidian SaaS studio theme with glowing violet highlights.", { mode: "light", bgColor: "#faf5ff", cardColor: "#ffffff", navColor: "#f5edff", headerColor: "#ffffff", primaryColor: "#7e22ce", secondaryColor: "#9333ea", textColor: "#2e1065", headingColor: "#1e0744", mutedTextColor: "#6b21a8", borderColor: "#e9d5ff" }),
-    makeTemplate("warm-luxury", "Warm Luxury", "Sand & Espresso", "light", "#faf7f2", "#ffffff", "#f4efe6", "#ffffff", "#9a3412", "#c2410c", "#292524", "#57534e", "#e7dfd3", "16px", "0 4px 20px rgba(120,53,15,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif", "Hospitality-grade warm sand and terracotta palette tailored for luxury coliving brands.", { mode: "dark", bgColor: "#17120e", cardColor: "#231b15", navColor: "#1c1611", headerColor: "#1c1611", primaryColor: "#ea580c", secondaryColor: "#f97316", textColor: "#faf5f0", headingColor: "#ffffff", mutedTextColor: "#d6c7b8", borderColor: "#3a2d23" }),
-    makeTemplate("contemporary-light", "Contemporary Light", "Daylight Crisp", "light", "#f9fafb", "#ffffff", "#ffffff", "#ffffff", "#2563eb", "#4f46e5", "#111827", "#4b5563", "#e5e7eb", "14px", "0 4px 16px -2px rgba(17,24,39,0.05)", "'Inter', system-ui, sans-serif", "Bright, accessible daylight interface built for effortless long operational sessions.", null),
-    makeTemplate("custom-brand-theme", "Custom Brand Theme", "Your Brand", "light", "#f8fafc", "#ffffff", "#ffffff", "#ffffff", "#6366f1", "#ec4899", "#0f172a", "#475569", "#e2e8f0", "16px", "0 4px 20px rgba(99,102,241,0.08)", "'Inter', system-ui, sans-serif", "Starter canvas for building and saving your own fully bespoke Srinoos brand theme.", { mode: "dark", bgColor: "#0a0d1a", cardColor: "#12182b", navColor: "#0d1121", headerColor: "#0d1121", primaryColor: "#818cf8", secondaryColor: "#f472b6", textColor: "#f8fafc", headingColor: "#ffffff", mutedTextColor: "#94a3b8", borderColor: "#1f2947" })
+    // === LIGHT THEME COLLECTION (1–10): Layered soft neutral canvases, crisp elevated cards, visible borders, high-contrast dark text ===
+    makeTemplate("premium-snow", "Premium Snow", "Light • Clean Blue", "light",
+      "#F4F7FB", "#FFFFFF", "#EEF3F9", "#F8FAFC", "#FFFFFF",
+      "#1D4ED8", "#2563EB", "#334155", "#0F172A", "#475569", "#CBD5E1",
+      "12px", "0 2px 10px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
+      "Clean snow-white cards over a soft cool canvas with sophisticated sapphire blue accents.", null),
+
+    makeTemplate("modern-cloud", "Modern Cloud", "Light • Soft Grey", "light",
+      "#ECEFF4", "#FFFFFF", "#F4F6F9", "#E5E9F0", "#FFFFFF",
+      "#2563EB", "#3B82F6", "#334155", "#0F172A", "#475569", "#CBD5E1",
+      "14px", "0 4px 16px -2px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif",
+      "Soft cloud-grey workspace with crisp elevated white cards and balanced slate hierarchy.", null),
+
+    makeTemplate("luxury-ivory", "Luxury Ivory", "Light • Warm Ivory", "light",
+      "#F5F1E8", "#FFFDF9", "#EFE9DC", "#EDE6D8", "#FFFDF9",
+      "#92400E", "#B45309", "#3F3A34", "#1C1917", "#57534E", "#D6CFC0",
+      "14px", "0 4px 18px -4px rgba(120,53,15,0.08)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Warm ivory hospitality surfaces paired with refined charcoal typography and bronze accents.", null),
+
+    makeTemplate("executive-blue", "Executive Blue", "Light • Corporate", "light",
+      "#EBF0F7", "#FFFFFF", "#F2F6FB", "#E2EAF4", "#FFFFFF",
+      "#1E40AF", "#1D4ED8", "#2D3E52", "#0B1F3A", "#475569", "#C5D2E3",
+      "10px", "0 2px 10px rgba(11,31,58,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Subtle blue-grey executive canvas with structured white cards and authoritative navy-blue actions.", null),
+
+    makeTemplate("soft-lavender", "Soft Lavender", "Light • Deep Purple", "light",
+      "#F2EFFA", "#FFFFFF", "#F7F5FC", "#EAE4F7", "#FFFFFF",
+      "#6D28D9", "#7C3AED", "#3B3355", "#1E1638", "#5B5175", "#D4C9EC",
+      "16px", "0 4px 18px -2px rgba(109,40,217,0.08)", "'Inter', system-ui, sans-serif",
+      "Airy soft-lavender workspace with crisp white cards and rich deep-purple primary controls.", null),
+
+    makeTemplate("emerald-business", "Emerald Business", "Light • Emerald", "light",
+      "#EFF4F1", "#FFFFFF", "#F4F8F6", "#E5EFEA", "#FFFFFF",
+      "#047857", "#059669", "#284037", "#0B2920", "#466358", "#C4D8CE",
+      "12px", "0 3px 14px rgba(4,120,87,0.07)", "'Inter', system-ui, sans-serif",
+      "Soft sage-neutral canvas with clean white financial cards and confident emerald accents.", null),
+
+    makeTemplate("modern-sand", "Modern Sand", "Light • Warm Sand", "light",
+      "#F2ECE1", "#FCFBF7", "#EAE2D3", "#E8DFCE", "#FCFBF7",
+      "#9A3412", "#C2410C", "#4A3528", "#2B1B12", "#634C3E", "#D6C8B4",
+      "14px", "0 3px 14px rgba(124,45,18,0.07)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Warm sand-beige backgrounds with dark espresso typography and terracotta interactive accents.", null),
+
+    makeTemplate("minimal-silver", "Minimal Silver", "Light • Cool Silver", "light",
+      "#E9EDF2", "#FFFFFF", "#F3F5F8", "#E1E6ED", "#FFFFFF",
+      "#334155", "#475569", "#334155", "#0F172A", "#4B5563", "#C7CFD9",
+      "10px", "0 2px 8px rgba(15,23,42,0.05)", "'Inter', ui-sans-serif, sans-serif",
+      "Architectural cool silver backdrop with razor-clean white cards and crisp graphite actions.", null),
+
+    makeTemplate("premium-rose", "Premium Rose", "Light • Subtle Rose", "light",
+      "#F7F1F3", "#FFFFFF", "#FAF5F7", "#F0E5E9", "#FFFFFF",
+      "#BE123C", "#E11D48", "#3F2E35", "#241319", "#634B54", "#E2CCD3",
+      "14px", "0 4px 16px -2px rgba(190,18,60,0.07)", "'Inter', system-ui, sans-serif",
+      "Refined neutral-rose canvas with crisp white cards and dignified crimson-rose highlights.", null),
+
+    makeTemplate("nordic-minimal", "Nordic Minimal", "Light • Nordic Slate", "light",
+      "#F0F3F7", "#FFFFFF", "#F6F8FB", "#E7ECF2", "#FFFFFF",
+      "#0369A1", "#0284C7", "#334155", "#0F172A", "#475569", "#CDD6E2",
+      "12px", "0 2px 10px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
+      "Scandinavian balance of soft cool greys, crisp white cards, and muted nordic blue accents.", null),
+
+    // === DARK THEME COLLECTION (11–20): Layered navy/charcoal/slate surfaces, visibly lighter elevated cards, NO pure black ===
+    makeTemplate("midnight-blue", "Midnight Blue", "Dark • Deep Navy", "dark",
+      "#111827", "#1E293B", "#263449", "#151F32", "#182235",
+      "#2563EB", "#3B82F6", "#CBD5E1", "#F8FAFC", "#94A3B8", "#334155",
+      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Comfortable deep navy canvas with clearly lifted slate-navy cards and crisp blue accents.", null),
+
+    makeTemplate("graphite-executive", "Graphite Executive", "Dark • Charcoal", "dark",
+      "#17191E", "#242830", "#2D323D", "#1C1F26", "#1F232B",
+      "#2563EB", "#3B82F6", "#D1D5DB", "#F9FAFB", "#9CA3AF", "#374151",
+      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Layered charcoal graphite surfaces with well-separated grey cards and executive contrast.", null),
+
+    makeTemplate("slate-modern", "Slate Modern", "Dark • Modern Slate", "dark",
+      "#141B24", "#212D3B", "#2A384A", "#18222F", "#1B2635",
+      "#0369A1", "#0284C7", "#CBD5E1", "#F8FAFC", "#94A3B8", "#364659",
+      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Modern cool-slate workspace with lifted content cards and crisp ocean-sky controls.", null),
+
+    makeTemplate("dark-emerald", "Dark Emerald", "Dark • Forest Slate", "dark",
+      "#121C19", "#1D2E28", "#253B33", "#16231F", "#182722",
+      "#047857", "#059669", "#D1E7DF", "#F0FDF4", "#9AC2B4", "#2F4A41",
+      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Calm dark green-grey canvas paired with visibly lighter jade-slate cards and emerald accents.", null),
+
+    makeTemplate("royal-indigo", "Royal Indigo", "Dark • Deep Indigo", "dark",
+      "#15162B", "#222444", "#2C2F57", "#1A1C36", "#1D1F3C",
+      "#4F46E5", "#6366F1", "#D4D8F0", "#F8FAFF", "#A2A9D0", "#383B66",
+      "14px", "0 10px 28px rgba(10,10,30,0.4)", "'Inter', system-ui, sans-serif",
+      "Deep royal indigo workspace with elevated indigo cards and luminous violet-indigo actions.", null),
+
+    makeTemplate("obsidian-luxury", "Obsidian Luxury", "Dark • Charcoal Gold", "dark",
+      "#18181B", "#26262B", "#313138", "#1E1E22", "#212126",
+      "#B45309", "#D97706", "#E4E4E7", "#FAFAFA", "#A1A1AA", "#3F3F46",
+      "14px", "0 10px 28px rgba(0,0,0,0.4)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Refined warm charcoal surfaces with elevated obsidian cards and warm amber-gold highlights.", null),
+
+    makeTemplate("deep-ocean", "Deep Ocean", "Dark • Ocean Cyan", "dark",
+      "#111D26", "#1C2E3C", "#243B4D", "#15242F", "#182936",
+      "#0E7490", "#0891B2", "#CBE3EE", "#F0F9FF", "#97BFD2", "#2E4A5E",
+      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Layered blue-grey ocean surfaces with lifted cards and crisp deep-cyan accents.", null),
+
+    makeTemplate("dark-titanium", "Dark Titanium", "Dark • Graphite Silver", "dark",
+      "#191C21", "#272C34", "#323842", "#1F232A", "#22272F",
+      "#475569", "#64748B", "#D8DDE6", "#F8FAFC", "#A6B0C0", "#3D4450",
+      "10px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', ui-sans-serif, sans-serif",
+      "Balanced titanium graphite surfaces with crisp silver-slate borders and clean typography.", null),
+
+    makeTemplate("midnight-purple", "Midnight Purple", "Dark • Deep Violet", "dark",
+      "#1A1526", "#27203B", "#332A4D", "#201A30", "#231D35",
+      "#7E22CE", "#9333EA", "#DDD4ED", "#FAF5FF", "#B5A7D1", "#423761",
+      "16px", "0 10px 28px rgba(15,8,30,0.4)", "'Inter', system-ui, sans-serif",
+      "Rich purple-grey midnight canvas with elevated amethyst cards and vibrant violet actions.", null),
+
+    makeTemplate("modern-carbon", "Modern Carbon", "Dark • Layered Carbon", "dark",
+      "#16171A", "#23262C", "#2E323A", "#1B1D22", "#1E2026",
+      "#0F766E", "#0D9488", "#D4D8E0", "#F9FAFB", "#A3ABB8", "#383D47",
+      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Layered carbon charcoal surfaces with subtle elevated card contrast and refined teal accents.", null)
   ];
 
   const auditThemeContrast = cfg => {
@@ -3347,7 +3463,7 @@ window.getGlobalThemeConfig = () => {
       if (parsed && parsed.primaryColor) return parsed;
     }
   } catch(_) {}
-  return window.SRINOOS_THEME_PRESETS[3]; // Linear Inspired default
+  return window.SRINOOS_THEME_PRESETS[10]; // Midnight Blue default
 };
 
 window.resolveThemeForRole = (userObj) => {
@@ -3466,18 +3582,40 @@ window.applyGlobalThemeToDOM = (cfg) => {
       background-color: ${bgColor} !important;
     }
 
-    /* Cards, Modals, Dialogs & Primary Surfaces */
-    .bg-white, .bg-white\\/95, .bg-white\\/90, .bg-white\\/80,
-    .dark\\:bg-slate-900, .dark\\:bg-slate-900\\/95, .dark\\:bg-slate-900\\/90, .dark\\:bg-slate-900\\/80,
-    .bg-slate-900, .bg-slate-900\\/95, .bg-zinc-900, [role="dialog"] {
+    /* Cards, Modals, Dialogs & Primary Surfaces (EXCLUDING <button> so dark/primary buttons stay readable!) */
+    div.bg-white, section.bg-white, article.bg-white, form.bg-white, .bg-white\\/95, .bg-white\\/90, .bg-white\\/80,
+    div.dark\\:bg-slate-900, section.dark\\:bg-slate-900, form.dark\\:bg-slate-900,
+    .dark\\:bg-slate-900\\/95, .dark\\:bg-slate-900\\/90, .dark\\:bg-slate-900\\/80,
+    div.bg-slate-900, section.bg-slate-900, .bg-slate-900\\/95, div.bg-zinc-900, [role="dialog"] {
       background-color: ${cardColor} !important;
     }
 
-    /* Sub-Surfaces, Tab Bars, Chips & Muted Containers */
-    .bg-slate-100, .bg-slate-100\\/80, .bg-slate-100\\/50, .bg-gray-100, .bg-zinc-100,
-    .dark\\:bg-slate-800, .dark\\:bg-slate-800\\/80, .dark\\:bg-slate-800\\/50, .dark\\:bg-slate-850,
-    .bg-slate-800, .bg-slate-800\\/80, .bg-slate-900\\/50, .dark\\:bg-slate-950\\/40 {
-      background-color: ${subSurfaceBg} !important;
+    /* Sub-Surfaces, Tab Bars, Chips & Muted Containers (excluding buttons) */
+    div.bg-slate-100, div.bg-slate-100\\/80, div.bg-slate-100\\/50, div.bg-gray-100, div.bg-zinc-100,
+    div.dark\\:bg-slate-800, div.dark\\:bg-slate-800\\/80, div.dark\\:bg-slate-800\\/50, div.dark\\:bg-slate-850,
+    div.bg-slate-800, div.bg-slate-800\\/80, div.bg-slate-900\\/50, div.dark\\:bg-slate-950\\/40 {
+      background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
+    }
+
+    /* Secondary, Outline & Dark Action Buttons — GUARANTEED High-Contrast Labels in Both Light & Dark Themes */
+    button.bg-slate-900, button.bg-slate-800, a.bg-slate-900 {
+      background-color: ${cfg.secondaryBtnBg || (isDark ? "#334155" : "#1e293b")} !important;
+      color: ${cfg.secondaryBtnText || "#f8fafc"} !important;
+      border-color: ${borderColor} !important;
+    }
+    button.bg-slate-900 *, button.bg-slate-800 *, a.bg-slate-900 * {
+      color: ${cfg.secondaryBtnText || "#f8fafc"} !important;
+    }
+    button.bg-slate-100, button.bg-slate-200, button.bg-white, button.dark\\:bg-slate-800, button.dark\\:bg-slate-900 {
+      background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
+      color: ${headingColor} !important;
+      border: 1px solid ${borderColor} !important;
+    }
+    button.bg-slate-100 *, button.bg-slate-200 *, button.bg-white *, button.dark\\:bg-slate-800 *, button.dark\\:bg-slate-900 * {
+      color: ${headingColor} !important;
+    }
+    button.bg-slate-100:hover, button.bg-slate-200:hover, button.bg-white:hover, button.dark\\:bg-slate-800:hover {
+      background-color: ${accentTintBg} !important;
     }
 
     /* Sidebar, Navigation & Header Shells (Desktop + Mobile) */
@@ -4513,7 +4651,7 @@ function SuperAdminThemeManagementConsole() {
                   a.jsx("button", { type: "button", onClick: () => setStudioTab("visual"), className: "px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-black cursor-pointer border-none", children: "✨ Open Click-to-Edit Preview" }),
                   a.jsx("button", { type: "button", onClick: () => setStudioTab("templates"), className: "px-4 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700", children: "🎨 Browse 20 Templates" }),
                   previousTheme && a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: previousTheme, scope: "GLOBAL", note: "Restored previous theme" }), className: "px-4 py-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs font-black cursor-pointer", children: "↩ Restore Previous (" + previousTheme.name + ")" }),
-                  a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: studio.TEMPLATES[3], scope: "GLOBAL", note: "Reset to Default Linear Inspired" }), className: "px-4 py-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black cursor-pointer", children: "↺ Reset Default" })
+                  a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: studio.TEMPLATES[0], scope: "GLOBAL", note: "Reset to Default Premium Snow" }), className: "px-4 py-2.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-black cursor-pointer", children: "↺ Reset Default" })
                 ]
               })
             ]
@@ -5212,15 +5350,28 @@ function SuperAdminThemeManagementConsole() {
                 })
               ]
             }),
-            studio.auditThemeContrast(confirmPublish.theme).issues.length > 0 && a.jsx("div", {
-              className: "p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800",
-              children: "⚠️ Warning: This theme has " + studio.auditThemeContrast(confirmPublish.theme).issues.length + " low-contrast pair(s). Consider running Auto-Fix in Contrast Checker."
+            studio.auditThemeContrast(confirmPublish.theme).issues.length > 0 && a.jsxs("div", {
+              className: "p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 text-xs font-bold text-rose-800 dark:text-rose-200 space-y-2",
+              children: [
+                a.jsx("div", { children: "⚠️ Accessibility Block: " + studio.auditThemeContrast(confirmPublish.theme).issues.length + " low-contrast pair(s) below WCAG 4.5:1 detected." }),
+                a.jsx("button", {
+                  type: "button",
+                  onClick: () => {
+                    const fixed = studio.autoFixContrast(confirmPublish.theme);
+                    setConfirmPublish(prev => prev ? { ...prev, theme: fixed } : prev);
+                    setDraft(fixed);
+                    z.success("Auto-fixed contrast to 100% WCAG AA+!");
+                  },
+                  className: "px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-[11px] font-black border-none cursor-pointer",
+                  children: "✨ Auto-Fix Contrast Now"
+                })
+              ]
             }),
             a.jsxs("div", {
               className: "flex justify-end gap-2 pt-2",
               children: [
                 a.jsx("button", { type: "button", disabled: isSaving, onClick: () => setConfirmPublish(null), className: "px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black border-none cursor-pointer", children: "Cancel" }),
-                a.jsx("button", { type: "button", disabled: isSaving, onClick: handleExecutePublish, className: "px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black border-none cursor-pointer", children: isSaving ? "Publishing..." : "Confirm & Publish Live" })
+                a.jsx("button", { type: "button", disabled: isSaving || studio.auditThemeContrast(confirmPublish.theme).issues.length > 0, onClick: handleExecutePublish, className: "px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black border-none cursor-pointer disabled:opacity-40", children: isSaving ? "Publishing..." : "Confirm & Publish Live" })
               ]
             })
           ]
