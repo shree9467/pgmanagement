@@ -3320,9 +3320,13 @@ window.saveThemeStudioStore = async (nextStore) => {
       : [...curN, regN];
     if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
     else Ee.setState({ allDbNotices: uNotices });
-    await we.from("notices").upsert([regN], { onConflict: "id" });
+    const sbRes = await we.from("notices").upsert([regN], { onConflict: "id" });
+    if (sbRes && sbRes.error) {
+      throw new Error("Supabase Theme Studio save failed: " + (sbRes.error.message || sbRes.error.code || "DB error"));
+    }
   } catch(err) {
-    console.warn("Theme Studio Supabase sync error:", err);
+    console.error("Theme Studio Supabase sync error:", err);
+    throw err;
   }
   return nextStore;
 };
@@ -3652,7 +3656,10 @@ window.saveGlobalThemeConfig = async (themeConfig, opts) => {
       : [...curN, regN];
     if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
     else Ee.setState({ allDbNotices: uNotices });
-    await we.from("notices").upsert([regN], { onConflict: "id" });
+    const sbRes = await we.from("notices").upsert([regN], { onConflict: "id" });
+    if (sbRes && sbRes.error) {
+      throw new Error("Supabase global theme save failed: " + (sbRes.error.message || sbRes.error.code || "DB error"));
+    }
 
     if (!opts?.skipHistory) {
       const store = window.getThemeStudioStore();
@@ -3668,7 +3675,8 @@ window.saveGlobalThemeConfig = async (themeConfig, opts) => {
       await window.saveThemeStudioStore(nextStore);
     }
   } catch(err) {
-    console.warn("Supabase global theme sync error:", err);
+    console.error("Supabase global theme sync error:", err);
+    throw err;
   }
   return payloadToSave;
 };
@@ -3996,16 +4004,37 @@ function SuperAdminThemeManagementConsole() {
   };
 
   const handleExecutePublish = async () => {
-    if (!confirmPublish || !isSuperAdmin) return;
+    if (!confirmPublish || isSaving) return;
+    if (!isSuperAdmin) {
+      z.error("Permission denied: Only Super Admin can publish live themes.");
+      return;
+    }
+    const { theme, scope: rawScope, note } = confirmPublish;
+    const scope = rawScope || "GLOBAL";
+    if (!theme || !theme.id || !theme.primaryColor || !theme.bgColor || !theme.cardColor) {
+      z.error("Theme validation failed: Incomplete theme configuration.");
+      return;
+    }
+    if (scope === "SELECTED_OWNERS" && (!assignOwnerIds || assignOwnerIds.length === 0)) {
+      z.error("Select at least one PG Owner in the Assignment tab, or choose Apply Globally.");
+      return;
+    }
+
     setIsSaving(!0);
-    const { theme, scope, note } = confirmPublish;
-    const loadId = z.loading("Publishing '" + theme.name + "' (" + scope + ") to Supabase...");
+    const loadId = z.loading("Publishing '" + theme.name + "' (" + scope.replace(/_/g, " ") + ") to Supabase...");
     try {
       const nowIso = new Date().toISOString();
-      const asg = { ...(store.assignments || {}) };
+      const actor = user?.email || user?.name || "Super Admin";
+      const freshStore = window.getThemeStudioStore();
+      const asg = { ...(freshStore.assignments || {}) };
+
       if (scope === "GLOBAL") {
-        await window.saveGlobalThemeConfig(theme, { note: note || ("Published globally: " + theme.name) });
+        const savedGlobal = await window.saveGlobalThemeConfig(theme, { skipHistory: true, note: note || ("Published globally: " + theme.name) });
         asg.scope = "GLOBAL";
+        // Clear any stale Super Admin-only override so Super Admin immediately reflects the newly published Global theme
+        asg.superAdminTheme = null;
+        setActiveTheme(savedGlobal);
+        setPreviousTheme(savedGlobal.previousTheme || window.getPreviousThemeConfig());
       } else {
         if (scope === "SUPER_ADMIN") asg.superAdminTheme = theme;
         else if (scope === "TENANT_PANEL") asg.tenantPanelTheme = theme;
@@ -4021,25 +4050,50 @@ function SuperAdminThemeManagementConsole() {
         }
         asg.scope = scope;
       }
+
       const histItem = {
         id: "asg-" + Date.now(),
         at: nowIso,
-        by: user?.email || user?.name || "Super Admin",
+        by: actor,
         scope,
         themeName: theme.name,
         ownerCount: scope === "SELECTED_OWNERS" ? assignOwnerIds.length : (scope === "ALL_OWNERS" ? ownerAccounts.length : 0)
       };
       asg.history = [histItem, ...(asg.history || [])].slice(0, 25);
-      const nextStore = { ...store, assignments: asg, draftTheme: theme };
+
+      const vEntry = {
+        versionId: "v-" + Date.now(),
+        timestamp: nowIso,
+        modifiedBy: actor,
+        status: "Published",
+        note: note || ("Published '" + theme.name + "' (" + scope.replace(/_/g, " ") + ")"),
+        theme: { ...theme, previousTheme: undefined }
+      };
+
+      const nextStore = {
+        ...freshStore,
+        assignments: asg,
+        draftTheme: theme,
+        versionHistory: [vEntry, ...(freshStore.versionHistory || [])].slice(0, 30)
+      };
+
       await window.saveThemeStudioStore(nextStore);
       setStore(nextStore);
-      if (scope === "SUPER_ADMIN") window.applyGlobalThemeToDOM(theme);
+      setDraft(theme);
+      setAssignScope(scope);
+
+      // Force immediate live DOM activation from the newly saved configuration
+      window.applyActiveThemeForCurrentUser();
+      if (scope === "GLOBAL" || scope === "SUPER_ADMIN") {
+        window.applyGlobalThemeToDOM(theme);
+      }
+
       setConfirmPublish(null);
       z.dismiss(loadId);
-      z.success("Published '" + theme.name + "' to " + scope.replace(/_/g, " ") + "!");
+      z.success("Published '" + theme.name + "' live (" + scope.replace(/_/g, " ") + ") & saved to Supabase!");
     } catch (err) {
       z.dismiss(loadId);
-      z.error("Publish failed: " + (err?.message || "Unknown error"));
+      z.error("Publish failed: " + (err?.message || "Database operation failed"));
     } finally {
       setIsSaving(!1);
     }
@@ -4395,7 +4449,7 @@ function SuperAdminThemeManagementConsole() {
               a.jsx("button", { type: "button", disabled: !undoStack.length, onClick: handleUndo, className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700 disabled:opacity-40", children: "↶ Undo" }),
               a.jsx("button", { type: "button", disabled: !redoStack.length, onClick: handleRedo, className: "px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-black cursor-pointer border border-slate-200 dark:border-slate-700 disabled:opacity-40", children: "↷ Redo" }),
               a.jsx("button", { type: "button", disabled: isSaving || !isSuperAdmin, onClick: () => handleSaveDraftToSupabase(), className: "px-3.5 py-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl text-xs font-black cursor-pointer border-none", children: "💾 Save Draft" }),
-              a.jsx("button", { type: "button", disabled: isSaving || !isSuperAdmin, onClick: () => setConfirmPublish({ theme: draft, scope: assignScope, note: "Published from Theme Studio" }), className: "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer border-none shadow-sm", children: "🚀 Publish Theme" })
+              a.jsx("button", { type: "button", disabled: isSaving || !isSuperAdmin, onClick: () => setConfirmPublish({ theme: draft, scope: (assignScope === "SELECTED_OWNERS" && assignOwnerIds.length === 0) ? "GLOBAL" : assignScope, note: "Published from Theme Studio" }), className: "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black cursor-pointer border-none shadow-sm", children: "🚀 Publish Theme" })
             ]
           })
         ]
@@ -4582,7 +4636,7 @@ function SuperAdminThemeManagementConsole() {
                         children: [
                           a.jsx("button", { type: "button", onClick: () => { setDraft(tpl); setStudioTab("visual"); }, className: "px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-black cursor-pointer border-none", children: "👁️ Preview" }),
                           a.jsx("button", { type: "button", onClick: () => { setDraft(tpl); setStudioTab("builder"); }, className: "px-2.5 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 rounded-lg text-[10px] font-black cursor-pointer border-none", children: "🎛️ Customize" }),
-                          a.jsx("button", { type: "button", onClick: () => setConfirmPublish({ theme: tpl, scope: assignScope, note: "Applied template: " + tpl.name }), className: "px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black cursor-pointer border-none", children: "Apply" }),
+                          a.jsx("button", { type: "button", onClick: () => { setDraft(tpl); setConfirmPublish({ theme: tpl, scope: "GLOBAL", note: "Applied template: " + tpl.name }); }, className: "px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-[10px] font-black cursor-pointer border-none", children: "Apply" }),
                           a.jsx("button", { type: "button", onClick: () => handleSaveAsCustomTheme(tpl), className: "px-2 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-bold cursor-pointer border-none", title: "Duplicate as custom theme", children: "⧉" }),
                           a.jsx("button", { type: "button", onClick: () => setCompareIds(prev => isCmp ? prev.filter(x => x !== tpl.id) : [...prev.slice(-1), tpl.id]), className: Be("px-2 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer border-none", isCmp ? "bg-indigo-600 text-white" : "bg-slate-100 dark:bg-slate-800"), title: "Compare side-by-side", children: "⚖️" }),
                           tpl.isCustom && a.jsx("button", { type: "button", onClick: () => { setRenamingId(tpl.id); setRenameText(tpl.name); }, className: "px-2 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] font-bold cursor-pointer border-none", title: "Rename", children: "✏️" }),
@@ -5137,7 +5191,25 @@ function SuperAdminThemeManagementConsole() {
               children: [
                 a.jsx("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700", children: "Confirm Publish" }),
                 a.jsxs("h3", { className: "text-lg font-black text-slate-900 dark:text-white mt-1", children: ["Publish \"", confirmPublish.theme.name, "\"?"] }),
-                a.jsxs("p", { className: "text-xs text-slate-500 mt-1", children: ["Target Scope: ", a.jsx("strong", { children: confirmPublish.scope.replace(/_/g, " ") }), ". Your previous theme is automatically saved in Version History so you can revert anytime."] })
+                a.jsxs("div", {
+                  className: "mt-3 space-y-1.5",
+                  children: [
+                    a.jsx("label", { className: "block text-[10px] font-black uppercase text-slate-500", children: "Publish Target" }),
+                    a.jsxs("select", {
+                      value: confirmPublish.scope,
+                      onChange: ev => setConfirmPublish(prev => prev ? { ...prev, scope: ev.target.value } : prev),
+                      className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold",
+                      children: [
+                        a.jsx("option", { value: "GLOBAL", children: "🌐 Apply Globally (Entire Application)" }),
+                        a.jsx("option", { value: "SUPER_ADMIN", children: "🛡️ Super Admin Console Only" }),
+                        a.jsx("option", { value: "ALL_OWNERS", children: "🏢 All PG Owners" }),
+                        a.jsx("option", { value: "SELECTED_OWNERS", children: "👤 Selected PG Owners (" + assignOwnerIds.length + " selected)" }),
+                        a.jsx("option", { value: "TENANT_PANEL", children: "🏠 Tenant / Resident Panel Only" })
+                      ]
+                    }),
+                    a.jsx("p", { className: "text-[11px] text-slate-500", children: "Your previous published theme is automatically preserved in Version History so you can revert anytime." })
+                  ]
+                })
               ]
             }),
             studio.auditThemeContrast(confirmPublish.theme).issues.length > 0 && a.jsx("div", {
