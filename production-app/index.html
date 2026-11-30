@@ -3105,7 +3105,7 @@ window.SRINOOS_THEME_STUDIO = (() => {
     };
   };
 
-  const makeTemplate = (id, name, tag, mode, bg, card, nestedCard, nav, header, primary, secondary, text, heading, muted, border, radius, shadow, font, desc, alt) => {
+  const makeTemplate = (id, name, tag, mode, bg, card, nestedCard, nav, header, primary, secondary, accent, text, heading, muted, border, radius, shadow, font, desc, alt) => {
     const btnTxt = getContrastRatio("#ffffff", primary) >= 4.5 ? "#ffffff" : "#0f172a";
     const secBtnBg = mode === "dark" ? "#334155" : "#1e293b";
     const secBtnTxt = "#f8fafc";
@@ -3130,7 +3130,7 @@ window.SRINOOS_THEME_STUDIO = (() => {
       inputBorderColor: inputBorder,
       primaryColor: primary,
       secondaryColor: secondary,
-      accentColor: primary,
+      accentColor: accent || primary,
       buttonTextColor: btnTxt,
       secondaryBtnBg: secBtnBg,
       secondaryBtnText: secBtnTxt,
@@ -3144,7 +3144,7 @@ window.SRINOOS_THEME_STUDIO = (() => {
       sidebarTextColor: heading,
       mutedTextColor: muted,
       placeholderColor: muted,
-      linkColor: primary,
+      linkColor: accent || primary,
       borderColor: border,
       borderRadius: radius,
       buttonRadius: "10px",
@@ -3162,128 +3162,107 @@ window.SRINOOS_THEME_STUDIO = (() => {
     };
   };
 
+  // =========================================================================
+  // 16 CURATED FLAGSHIP THEMES: 8 LIGHT + 8 LAYERED DARK (100% WCAG AA+ >= 4.5:1)
+  // =========================================================================
   const TEMPLATES = [
-    // === LIGHT THEME COLLECTION (1–10): Layered soft neutral canvases, crisp elevated cards, visible borders, high-contrast dark text ===
-    makeTemplate("premium-snow", "Premium Snow", "Light • Clean Blue", "light",
-      "#F4F7FB", "#FFFFFF", "#EEF3F9", "#F8FAFC", "#FFFFFF",
-      "#1D4ED8", "#2563EB", "#334155", "#0F172A", "#475569", "#CBD5E1",
-      "12px", "0 2px 10px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
-      "Clean snow-white cards over a soft cool canvas with sophisticated sapphire blue accents.", null),
+    // --- 8 LIGHT THEMES ---
+    makeTemplate("premium-snow", "Premium Snow", "Light • Executive", "light",
+      "#F4F7FB", "#FFFFFF", "#EEF2F7", "#F8FAFC", "#FFFFFF",
+      "#1D4ED8", "#2563EB", "#1D4ED8", "#334155", "#0F172A", "#475569", "#CBD5E1",
+      "12px", "0 4px 16px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif",
+      "Crisp snow-white cards over a cool mist canvas with sapphire blue accents and ultra-clear dark typography.", null),
 
-    makeTemplate("modern-cloud", "Modern Cloud", "Light • Soft Grey", "light",
-      "#ECEFF4", "#FFFFFF", "#F4F6F9", "#E5E9F0", "#FFFFFF",
-      "#2563EB", "#3B82F6", "#334155", "#0F172A", "#475569", "#CBD5E1",
-      "14px", "0 4px 16px -2px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif",
-      "Soft cloud-grey workspace with crisp elevated white cards and balanced slate hierarchy.", null),
+    makeTemplate("modern-cloud", "Modern Cloud", "Light • Clean SaaS", "light",
+      "#ECEFF4", "#FFFFFF", "#E5E9F0", "#F5F7FA", "#FFFFFF",
+      "#2563EB", "#3B82F6", "#1D4ED8", "#2E3440", "#0F172A", "#4C566A", "#CBD5E1",
+      "14px", "0 6px 20px rgba(46,52,64,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Airy cloud-grey workspace with floating pure-white cards, soft elevation shadows, and balanced contrast.", null),
 
-    makeTemplate("luxury-ivory", "Luxury Ivory", "Light • Warm Ivory", "light",
-      "#F5F1E8", "#FFFDF9", "#EFE9DC", "#EDE6D8", "#FFFDF9",
-      "#92400E", "#B45309", "#3F3A34", "#1C1917", "#57534E", "#D6CFC0",
-      "14px", "0 4px 18px -4px rgba(120,53,15,0.08)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Warm ivory hospitality surfaces paired with refined charcoal typography and bronze accents.", null),
+    makeTemplate("luxury-ivory", "Luxury Ivory", "Light • Warm Luxury", "light",
+      "#F5F1E8", "#FFFDF9", "#EDE6D8", "#F9F6EE", "#FFFDF9",
+      "#92400E", "#B45309", "#92400E", "#44403C", "#1C1917", "#57534E", "#D6CFC2",
+      "12px", "0 4px 16px rgba(28,25,23,0.06)", "'Georgia', 'Inter', serif",
+      "Refined warm ivory surfaces paired with rich espresso typography and brushed-bronze executive accents.", null),
 
     makeTemplate("executive-blue", "Executive Blue", "Light • Corporate", "light",
-      "#EBF0F7", "#FFFFFF", "#F2F6FB", "#E2EAF4", "#FFFFFF",
-      "#1E40AF", "#1D4ED8", "#2D3E52", "#0B1F3A", "#475569", "#C5D2E3",
-      "10px", "0 2px 10px rgba(11,31,58,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Subtle blue-grey executive canvas with structured white cards and authoritative navy-blue actions.", null),
+      "#EBF0F7", "#FFFFFF", "#E2E9F3", "#F4F7FC", "#FFFFFF",
+      "#1E40AF", "#1D4ED8", "#1E40AF", "#334155", "#0F172A", "#475569", "#C7D2E3",
+      "10px", "0 4px 14px rgba(30,64,175,0.07)", "'Inter', system-ui, sans-serif",
+      "Boardroom-grade steel-blue canvas with structured white panels, crisp dividers, and authoritative navy CTAs.", null),
 
-    makeTemplate("soft-lavender", "Soft Lavender", "Light • Deep Purple", "light",
-      "#F2EFFA", "#FFFFFF", "#F7F5FC", "#EAE4F7", "#FFFFFF",
-      "#6D28D9", "#7C3AED", "#3B3355", "#1E1638", "#5B5175", "#D4C9EC",
-      "16px", "0 4px 18px -2px rgba(109,40,217,0.08)", "'Inter', system-ui, sans-serif",
-      "Airy soft-lavender workspace with crisp white cards and rich deep-purple primary controls.", null),
+    makeTemplate("emerald-business", "Emerald Business", "Light • Finance", "light",
+      "#EFF4F1", "#FFFFFF", "#E3ECE7", "#F5F9F7", "#FFFFFF",
+      "#047857", "#059669", "#047857", "#1F2937", "#064E3B", "#4B5563", "#C5D7CE",
+      "12px", "0 4px 16px rgba(4,120,87,0.06)", "'Inter', system-ui, sans-serif",
+      "Fresh sage-tinted workspace engineered for billing and financial clarity with deep forest-emerald accents.", null),
 
-    makeTemplate("emerald-business", "Emerald Business", "Light • Emerald", "light",
-      "#EFF4F1", "#FFFFFF", "#F4F8F6", "#E5EFEA", "#FFFFFF",
-      "#047857", "#059669", "#284037", "#0B2920", "#466358", "#C4D8CE",
-      "12px", "0 3px 14px rgba(4,120,87,0.07)", "'Inter', system-ui, sans-serif",
-      "Soft sage-neutral canvas with clean white financial cards and confident emerald accents.", null),
+    makeTemplate("nordic-minimal", "Nordic Minimal", "Light • Scandinavian", "light",
+      "#F0F3F7", "#FFFFFF", "#E5EAF0", "#F7F9FB", "#FFFFFF",
+      "#0369A1", "#0284C7", "#0369A1", "#334155", "#0F172A", "#475569", "#CBD5E1",
+      "8px", "0 2px 8px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
+      "Scandinavian restraint with cool fjord-slate canvas, sharp geometry, and high-legibility ocean blue accents.", null),
 
-    makeTemplate("modern-sand", "Modern Sand", "Light • Warm Sand", "light",
-      "#F2ECE1", "#FCFBF7", "#EAE2D3", "#E8DFCE", "#FCFBF7",
-      "#9A3412", "#C2410C", "#4A3528", "#2B1B12", "#634C3E", "#D6C8B4",
-      "14px", "0 3px 14px rgba(124,45,18,0.07)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Warm sand-beige backgrounds with dark espresso typography and terracotta interactive accents.", null),
+    makeTemplate("soft-lavender", "Soft Lavender", "Light • Modern Studio", "light",
+      "#F2EFFA", "#FFFFFF", "#E8E2F6", "#F7F5FC", "#FFFFFF",
+      "#6D28D9", "#7C3AED", "#6D28D9", "#3B3554", "#1E1B4B", "#5B5575", "#D4CBEB",
+      "16px", "0 6px 20px rgba(109,40,217,0.07)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Soft violet-tinted canvas with bright crisp cards, deep indigo headings, and royal violet interactive highlights.", null),
 
-    makeTemplate("minimal-silver", "Minimal Silver", "Light • Cool Silver", "light",
-      "#E9EDF2", "#FFFFFF", "#F3F5F8", "#E1E6ED", "#FFFFFF",
-      "#334155", "#475569", "#334155", "#0F172A", "#4B5563", "#C7CFD9",
-      "10px", "0 2px 8px rgba(15,23,42,0.05)", "'Inter', ui-sans-serif, sans-serif",
-      "Architectural cool silver backdrop with razor-clean white cards and crisp graphite actions.", null),
+    makeTemplate("modern-silver", "Modern Silver", "Light • Minimalist", "light",
+      "#E9EDF2", "#FFFFFF", "#DFE5EC", "#F3F5F8", "#FFFFFF",
+      "#334155", "#475569", "#334155", "#334155", "#0F172A", "#475569", "#C5CED8",
+      "10px", "0 3px 12px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
+      "Precision brushed-silver neutral palette with pure white cards, crisp architectural borders, and monochrome slate controls.", null),
 
-    makeTemplate("premium-rose", "Premium Rose", "Light • Subtle Rose", "light",
-      "#F7F1F3", "#FFFFFF", "#FAF5F7", "#F0E5E9", "#FFFFFF",
-      "#BE123C", "#E11D48", "#3F2E35", "#241319", "#634B54", "#E2CCD3",
-      "14px", "0 4px 16px -2px rgba(190,18,60,0.07)", "'Inter', system-ui, sans-serif",
-      "Refined neutral-rose canvas with crisp white cards and dignified crimson-rose highlights.", null),
-
-    makeTemplate("nordic-minimal", "Nordic Minimal", "Light • Nordic Slate", "light",
-      "#F0F3F7", "#FFFFFF", "#F6F8FB", "#E7ECF2", "#FFFFFF",
-      "#0369A1", "#0284C7", "#334155", "#0F172A", "#475569", "#CDD6E2",
-      "12px", "0 2px 10px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
-      "Scandinavian balance of soft cool greys, crisp white cards, and muted nordic blue accents.", null),
-
-    // === DARK THEME COLLECTION (11–20): Layered navy/charcoal/slate surfaces, visibly lighter elevated cards, NO pure black ===
+    // --- 8 LAYERED DARK THEMES (NO PURE #000000, BRIGHT READABLE ACCENTS) ---
     makeTemplate("midnight-blue", "Midnight Blue", "Dark • Deep Navy", "dark",
-      "#111827", "#1E293B", "#263449", "#151F32", "#182235",
-      "#2563EB", "#3B82F6", "#CBD5E1", "#F8FAFC", "#94A3B8", "#334155",
-      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
-      "Comfortable deep navy canvas with clearly lifted slate-navy cards and crisp blue accents.", null),
+      "#111827", "#1E293B", "#273549", "#162032", "#172235",
+      "#2563EB", "#3B82F6", "#60A5FA", "#CBD5E1", "#F8FAFC", "#94A3B8", "#334155",
+      "12px", "0 10px 28px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
+      "Balanced midnight-navy workspace with clearly elevated slate-blue cards, crisp borders, and luminous sky accents.", null),
 
     makeTemplate("graphite-executive", "Graphite Executive", "Dark • Charcoal", "dark",
-      "#17191E", "#242830", "#2D323D", "#1C1F26", "#1F232B",
-      "#2563EB", "#3B82F6", "#D1D5DB", "#F9FAFB", "#9CA3AF", "#374151",
-      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Layered charcoal graphite surfaces with well-separated grey cards and executive contrast.", null),
-
-    makeTemplate("slate-modern", "Slate Modern", "Dark • Modern Slate", "dark",
-      "#141B24", "#212D3B", "#2A384A", "#18222F", "#1B2635",
-      "#0369A1", "#0284C7", "#CBD5E1", "#F8FAFC", "#94A3B8", "#364659",
-      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
-      "Modern cool-slate workspace with lifted content cards and crisp ocean-sky controls.", null),
+      "#17191E", "#242830", "#2E3440", "#1C1F26", "#1E222A",
+      "#2563EB", "#3B82F6", "#60A5FA", "#D1D5DB", "#F9FAFB", "#9CA3AF", "#374151",
+      "10px", "0 10px 26px rgba(0,0,0,0.38)", "'Inter', system-ui, sans-serif",
+      "Executive graphite charcoal surfaces with smooth elevation steps, refined grey dividers, and sharp cobalt buttons.", null),
 
     makeTemplate("dark-emerald", "Dark Emerald", "Dark • Forest Slate", "dark",
-      "#121C19", "#1D2E28", "#253B33", "#16231F", "#182722",
-      "#047857", "#059669", "#D1E7DF", "#F0FDF4", "#9AC2B4", "#2F4A41",
-      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
-      "Calm dark green-grey canvas paired with visibly lighter jade-slate cards and emerald accents.", null),
+      "#121C19", "#1D2E28", "#263B34", "#15231E", "#172722",
+      "#047857", "#059669", "#34D399", "#D1FAE5", "#F0FDF4", "#94A3B8", "#2E473E",
+      "12px", "0 10px 28px rgba(0,0,0,0.38)", "'Inter', system-ui, sans-serif",
+      "Calming deep-pine charcoal canvas with elevated jade-slate cards, mint-white typography, and glowing emerald accents.", null),
 
-    makeTemplate("royal-indigo", "Royal Indigo", "Dark • Deep Indigo", "dark",
-      "#15162B", "#222444", "#2C2F57", "#1A1C36", "#1D1F3C",
-      "#4F46E5", "#6366F1", "#D4D8F0", "#F8FAFF", "#A2A9D0", "#383B66",
-      "14px", "0 10px 28px rgba(10,10,30,0.4)", "'Inter', system-ui, sans-serif",
-      "Deep royal indigo workspace with elevated indigo cards and luminous violet-indigo actions.", null),
+    makeTemplate("royal-indigo", "Royal Indigo", "Dark • Linear Style", "dark",
+      "#15162B", "#222444", "#2C2F57", "#191B34", "#1C1E3A",
+      "#4F46E5", "#6366F1", "#A5B4FC", "#E0E7FF", "#F8FAFC", "#A5B4FC", "#383B6B",
+      "14px", "0 12px 30px rgba(0,0,0,0.40)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Linear-inspired deep twilight indigo with lifted royal-slate cards, soft violet borders, and luminous periwinkle links.", null),
 
-    makeTemplate("obsidian-luxury", "Obsidian Luxury", "Dark • Charcoal Gold", "dark",
-      "#18181B", "#26262B", "#313138", "#1E1E22", "#212126",
-      "#B45309", "#D97706", "#E4E4E7", "#FAFAFA", "#A1A1AA", "#3F3F46",
-      "14px", "0 10px 28px rgba(0,0,0,0.4)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Refined warm charcoal surfaces with elevated obsidian cards and warm amber-gold highlights.", null),
+    makeTemplate("obsidian-luxury", "Obsidian Luxury", "Dark • Warm Gold", "dark",
+      "#18181B", "#26262B", "#313138", "#1E1E22", "#202025",
+      "#B45309", "#D97706", "#FBBF24", "#E4E4E7", "#FAFAFA", "#A1A1AA", "#3F3F46",
+      "12px", "0 10px 30px rgba(0,0,0,0.42)", "'Inter', system-ui, sans-serif",
+      "Smoky warm-obsidian surfaces (never harsh black) elevated with satin zinc panels and burnished amber-gold accents.", null),
 
-    makeTemplate("deep-ocean", "Deep Ocean", "Dark • Ocean Cyan", "dark",
-      "#111D26", "#1C2E3C", "#243B4D", "#15242F", "#182936",
-      "#0E7490", "#0891B2", "#CBE3EE", "#F0F9FF", "#97BFD2", "#2E4A5E",
-      "14px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
-      "Layered blue-grey ocean surfaces with lifted cards and crisp deep-cyan accents.", null),
+    makeTemplate("deep-ocean", "Deep Ocean", "Dark • Maritime Teal", "dark",
+      "#111D26", "#1C2E3C", "#253B4C", "#142430", "#172936",
+      "#0E7490", "#0891B2", "#38BDF8", "#E0F2FE", "#F8FAFC", "#94A3B8", "#2E4A5E",
+      "12px", "0 10px 28px rgba(0,0,0,0.38)", "'Inter', system-ui, sans-serif",
+      "Deep maritime blue-teal canvas with distinct nautical slate cards, cool aqua borders, and bright cyan-sky highlights.", null),
 
-    makeTemplate("dark-titanium", "Dark Titanium", "Dark • Graphite Silver", "dark",
-      "#191C21", "#272C34", "#323842", "#1F232A", "#22272F",
-      "#475569", "#64748B", "#D8DDE6", "#F8FAFC", "#A6B0C0", "#3D4450",
-      "10px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', ui-sans-serif, sans-serif",
-      "Balanced titanium graphite surfaces with crisp silver-slate borders and clean typography.", null),
+    makeTemplate("dark-titanium", "Dark Titanium", "Dark • Metallic Slate", "dark",
+      "#191C21", "#272C34", "#323842", "#1F232A", "#22262E",
+      "#475569", "#64748B", "#CBD5E1", "#E2E8F0", "#F8FAFC", "#9CA3AF", "#3E4552",
+      "10px", "0 10px 26px rgba(0,0,0,0.38)", "'Inter', system-ui, sans-serif",
+      "Industrial brushed-titanium dark surfaces with cool metallic elevation, sharp borders, and understated steel controls.", null),
 
-    makeTemplate("midnight-purple", "Midnight Purple", "Dark • Deep Violet", "dark",
-      "#1A1526", "#27203B", "#332A4D", "#201A30", "#231D35",
-      "#7E22CE", "#9333EA", "#DDD4ED", "#FAF5FF", "#B5A7D1", "#423761",
-      "16px", "0 10px 28px rgba(15,8,30,0.4)", "'Inter', system-ui, sans-serif",
-      "Rich purple-grey midnight canvas with elevated amethyst cards and vibrant violet actions.", null),
-
-    makeTemplate("modern-carbon", "Modern Carbon", "Dark • Layered Carbon", "dark",
-      "#16171A", "#23262C", "#2E323A", "#1B1D22", "#1E2026",
-      "#0F766E", "#0D9488", "#D4D8E0", "#F9FAFB", "#A3ABB8", "#383D47",
-      "12px", "0 8px 24px rgba(0,0,0,0.35)", "'Inter', system-ui, sans-serif",
-      "Layered carbon charcoal surfaces with subtle elevated card contrast and refined teal accents.", null)
+    makeTemplate("modern-carbon", "Modern Carbon", "Dark • Carbon Teal", "dark",
+      "#16171A", "#23262C", "#2D3139", "#1B1D22", "#1E2026",
+      "#0F766E", "#0D9488", "#2DD4BF", "#E5E7EB", "#F9FAFB", "#9CA3AF", "#373C47",
+      "12px", "0 10px 28px rgba(0,0,0,0.40)", "'Inter', system-ui, sans-serif",
+      "Sleek carbon-fibre grey canvas with clearly separated dark-steel cards, crisp white text, and vibrant teal highlights.", null)
   ];
 
   const auditThemeContrast = cfg => {
@@ -3293,8 +3272,9 @@ window.SRINOOS_THEME_STUDIO = (() => {
       { id: "card", label: "Heading Text on Card Surface", fg: cfg.headingColor || cfg.textColor || "#0f172a", bg: cfg.cardColor || "#ffffff", fgKey: "headingColor", bgKey: "cardColor" },
       { id: "sidebar", label: "Sidebar Text on Sidebar Bg", fg: cfg.sidebarTextColor || cfg.textColor || "#0f172a", bg: cfg.navColor || "#ffffff", fgKey: "sidebarTextColor", bgKey: "navColor" },
       { id: "button", label: "Button Text on Primary Button", fg: cfg.buttonTextColor || "#ffffff", bg: cfg.primaryColor || "#4f46e5", fgKey: "buttonTextColor", bgKey: "primaryColor" },
-      { id: "input", label: "Input Text on Input Bg", fg: cfg.textColor || "#0f172a", bg: cfg.inputBg || cfg.cardColor || "#ffffff", fgKey: "textColor", bgKey: "inputBg" },
-      { id: "muted", label: "Muted Text on Card Surface", fg: cfg.mutedTextColor || "#475569", bg: cfg.cardColor || "#ffffff", fgKey: "mutedTextColor", bgKey: "cardColor" }
+      { id: "input", label: "Input Text on Input Bg", fg: cfg.headingColor || cfg.textColor || "#0f172a", bg: cfg.inputBg || cfg.cardColor || "#ffffff", fgKey: "headingColor", bgKey: "inputBg" },
+      { id: "muted", label: "Muted Text on Card Surface", fg: cfg.mutedTextColor || "#475569", bg: cfg.cardColor || "#ffffff", fgKey: "mutedTextColor", bgKey: "cardColor" },
+      { id: "accent", label: "Accent Link / Icon on Card", fg: cfg.accentColor || cfg.primaryColor || "#2563eb", bg: cfg.cardColor || "#ffffff", fgKey: "accentColor", bgKey: "cardColor" }
     ].map(c => {
       const ratio = getContrastRatio(c.fg, c.bg);
       const level = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : ratio >= 3 ? "AA Large" : "FAIL";
@@ -3309,10 +3289,10 @@ window.SRINOOS_THEME_STUDIO = (() => {
     const next = { ...cfg };
     const isDark = next.mode === "dark";
     if (getContrastRatio(next.textColor || "#0f172a", next.bgColor || "#ffffff") < 4.5) {
-      next.textColor = isDark ? "#f8fafc" : "#0f172a";
+      next.textColor = isDark ? "#e2e8f0" : "#1e293b";
     }
     if (getContrastRatio(next.headingColor || next.textColor, next.cardColor || "#ffffff") < 4.5) {
-      next.headingColor = isDark ? "#ffffff" : "#0f172a";
+      next.headingColor = isDark ? "#f8fafc" : "#0f172a";
     }
     if (getContrastRatio(next.sidebarTextColor || next.textColor, next.navColor || "#ffffff") < 4.5) {
       next.sidebarTextColor = getContrastRatio("#ffffff", next.navColor || "#ffffff") >= 4.5 ? "#f8fafc" : "#0f172a";
@@ -3323,8 +3303,11 @@ window.SRINOOS_THEME_STUDIO = (() => {
     if (getContrastRatio(next.mutedTextColor || "#64748b", next.cardColor || "#ffffff") < 4.5) {
       next.mutedTextColor = isDark ? "#cbd5e1" : "#475569";
     }
-    if (getContrastRatio(next.textColor, next.inputBg || next.cardColor || "#ffffff") < 4.5) {
-      next.inputBg = isDark ? "#0f172a" : "#ffffff";
+    if (getContrastRatio(next.headingColor || next.textColor, next.inputBg || next.cardColor || "#ffffff") < 4.5) {
+      next.inputBg = isDark ? (next.bgColor || "#111827") : "#ffffff";
+    }
+    if (getContrastRatio(next.accentColor || next.primaryColor || "#2563eb", next.cardColor || "#ffffff") < 4.5) {
+      next.accentColor = isDark ? "#60a5fa" : "#1d4ed8";
     }
     return next;
   };
@@ -3463,7 +3446,7 @@ window.getGlobalThemeConfig = () => {
       if (parsed && parsed.primaryColor) return parsed;
     }
   } catch(_) {}
-  return window.SRINOOS_THEME_PRESETS[10]; // Midnight Blue default
+  return window.SRINOOS_THEME_PRESETS.find(t => t.id === "midnight-blue") || window.SRINOOS_THEME_PRESETS[0];
 };
 
 window.resolveThemeForRole = (userObj) => {
@@ -3690,26 +3673,83 @@ window.applyGlobalThemeToDOM = (cfg) => {
       color: ${headingColor} !important;
     }
 
-    /* Universal Typography & High-Contrast Text Readability */
-    h1, h2, h3, h4, h5, h6,
-    .text-slate-900, .text-slate-800, .text-slate-850, .text-gray-900, .dark\\:text-white, .dark\\:text-slate-100 {
+    /* Dark-Mode Pastel Surface Normalization (prevents white text on bright pastel cards!) */
+    ${isDark ? `
+    .bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100 {
+      background-color: rgba(16, 185, 129, 0.14) !important;
+      border-color: rgba(16, 185, 129, 0.30) !important;
+    }
+    .bg-rose-50, .bg-rose-100, .bg-red-50, .bg-red-100 {
+      background-color: rgba(244, 63, 94, 0.14) !important;
+      border-color: rgba(244, 63, 94, 0.30) !important;
+    }
+    .bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100 {
+      background-color: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(245, 158, 11, 0.30) !important;
+    }
+    .bg-blue-50, .bg-blue-100, .bg-sky-50, .bg-cyan-50, .bg-teal-50 {
+      background-color: rgba(56, 189, 248, 0.14) !important;
+      border-color: rgba(56, 189, 248, 0.30) !important;
+    }
+    .dark\:bg-white {
+      background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
       color: ${headingColor} !important;
     }
-    .text-slate-700, .text-slate-600, .text-gray-700, .dark\\:text-slate-200, .dark\\:text-slate-300 {
+    .text-emerald-700, .text-emerald-600 { color: #6ee7b7 !important; }
+    .text-rose-700, .text-rose-600 { color: #fda4af !important; }
+    .text-amber-700, .text-amber-600 { color: #fcd34d !important; }
+    .text-blue-700, .text-blue-600 { color: #93c5fd !important; }
+    .dark\:text-slate-900 { color: ${headingColor} !important; }
+    ` : `
+    /* Light-Mode Dark-Text Safety: prevent white/pale text on converted light cards, sidebars, headers & modals */
+    div.bg-slate-900 .text-white, div.bg-slate-800 .text-white, div.bg-slate-950 .text-white,
+    section.bg-slate-900 .text-white, aside .text-white, nav .text-white, header .text-white,
+    .bg-white .text-white, .bg-slate-50 .text-white,
+    .text-slate-100, .text-slate-200, .text-slate-300 {
+      color: ${headingColor} !important;
+    }
+    div.bg-slate-900, div.bg-slate-800, div.bg-slate-950, section.bg-slate-900 {
       color: ${textColor} !important;
     }
-    .text-slate-500, .text-slate-450, .text-slate-455, .text-slate-400, .text-gray-500, .text-gray-400, .dark\\:text-slate-400 {
+    `}
+
+    /* Universal Typography & High-Contrast Text Readability */
+    h1, h2, h3, h4, h5, h6,
+    .text-slate-900, .text-slate-800, .text-slate-850, .text-gray-900, .text-gray-800, .text-zinc-900, .text-black,
+    .dark\:text-white, .dark\:text-slate-100 {
+      color: ${headingColor} !important;
+    }
+    .text-slate-700, .text-slate-655, .text-slate-650, .text-slate-600, .text-gray-700,
+    .dark\:text-slate-200, .dark\:text-slate-300, .dark\:text-slate-350 {
+      color: ${textColor} !important;
+    }
+    .text-slate-550, .text-slate-500, .text-slate-455, .text-slate-450, .text-slate-400,
+    .text-gray-500, .text-gray-400, .dark\:text-slate-400, .dark\:text-slate-500 {
       color: ${mutedTextColor} !important;
+    }
+    .text-indigo-650, .text-purple-650, .text-indigo-500, .text-indigo-400, .text-indigo-300 {
+      color: ${accentColor} !important;
     }
     th { color: ${headingColor} !important; font-weight: 800 !important; }
     td, label { color: ${textColor} !important; }
-    ::placeholder { color: ${mutedTextColor} !important; opacity: 0.85 !important; }
+    ::placeholder { color: ${mutedTextColor} !important; opacity: 0.9 !important; }
 
-    /* Preserve White/Brand Text Inside Primary & Colored Status Buttons */
-    .bg-indigo-600, .bg-indigo-600 *, .bg-purple-600, .bg-purple-600 *, .app-theme-button-primary, .app-theme-button-primary * {
+    /* Preserve Crisp White / Brand Text Inside ALL Primary, Dark, Gradient & Colored Status Buttons/Badges */
+    .bg-indigo-600, .bg-indigo-600 *, .bg-indigo-500, .bg-indigo-500 *, .bg-indigo-700, .bg-indigo-700 *,
+    .bg-purple-600, .bg-purple-600 *, .bg-purple-500, .bg-purple-500 *, .bg-purple-700, .bg-purple-700 *,
+    .app-theme-button-primary, .app-theme-button-primary * {
       color: ${buttonTextColor} !important;
     }
-    .bg-emerald-600, .bg-emerald-600 *, .bg-rose-600, .bg-rose-600 *, .bg-green-600, .bg-green-600 * {
+    .bg-emerald-600, .bg-emerald-600 *, .bg-emerald-500, .bg-emerald-500 *, .bg-emerald-700, .bg-emerald-700 *,
+    .bg-green-600, .bg-green-600 *, .bg-green-700, .bg-green-700 *,
+    .bg-rose-600, .bg-rose-600 *, .bg-rose-500, .bg-rose-500 *, .bg-rose-700, .bg-rose-700 *,
+    .bg-red-600, .bg-red-600 *, .bg-red-700, .bg-red-700 *,
+    .bg-blue-600, .bg-blue-600 *, .bg-blue-500, .bg-blue-500 *, .bg-blue-700, .bg-blue-700 *,
+    .bg-sky-600, .bg-sky-600 *, .bg-cyan-600, .bg-cyan-600 *, .bg-teal-600, .bg-teal-600 *,
+    .bg-amber-600, .bg-amber-600 *, .bg-orange-600, .bg-orange-600 *, .bg-violet-600, .bg-violet-600 *,
+    .bg-indigo-950, .bg-indigo-950 *, .bg-rose-950, .bg-rose-950 *, .bg-purple-950, .bg-purple-950 *, .bg-amber-950, .bg-amber-950 *,
+    [class*="bg-gradient-to-"], [class*="bg-gradient-to-"] *,
+    button.bg-slate-900, button.bg-slate-900 *, button.bg-slate-800, button.bg-slate-800 *, a.bg-slate-900, a.bg-slate-900 * {
       color: #ffffff !important;
     }
 
@@ -4715,10 +4755,9 @@ function SuperAdminThemeManagementConsole() {
               })
             ]
           }),
-          // Templates Grid
-          a.jsx("div", {
-            className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4",
-            children: filteredTemplates.map(tpl => {
+          // Templates Categorized: Light Themes & Dark Themes Separated
+          (() => {
+            const renderTemplateCard = tpl => {
               const isLive = activeTheme?.id === tpl.id;
               const isCmp = compareIds.includes(tpl.id);
               return a.jsxs("div", {
@@ -4785,8 +4824,70 @@ function SuperAdminThemeManagementConsole() {
                   })
                 ]
               });
-            })
-          })
+            };
+            const lightList = filteredTemplates.filter(t => !t.isCustom && t.mode === "light");
+            const darkList = filteredTemplates.filter(t => !t.isCustom && t.mode === "dark");
+            const customList = filteredTemplates.filter(t => !!t.isCustom);
+            return a.jsxs("div", {
+              className: "space-y-8",
+              children: [
+                customList.length > 0 && a.jsxs("div", {
+                  className: "space-y-3",
+                  children: [
+                    a.jsxs("div", {
+                      className: "flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2",
+                      children: [
+                        a.jsxs("div", {
+                          children: [
+                            a.jsx("h3", { className: "text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white", children: "✨ Custom Saved Themes" }),
+                            a.jsx("p", { className: "text-xs text-slate-500", children: "Your custom-crafted templates saved in Theme Studio" })
+                          ]
+                        }),
+                        a.jsx("span", { className: "px-2.5 py-1 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700", children: customList.length + " themes" })
+                      ]
+                    }),
+                    a.jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4", children: customList.map(renderTemplateCard) })
+                  ]
+                }),
+                lightList.length > 0 && a.jsxs("div", {
+                  className: "space-y-3",
+                  children: [
+                    a.jsxs("div", {
+                      className: "flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2",
+                      children: [
+                        a.jsxs("div", {
+                          children: [
+                            a.jsx("h3", { className: "text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white", children: "☀️ Light Theme Templates" }),
+                            a.jsx("p", { className: "text-xs text-slate-500", children: "Clean, soft light canvases with crisp cards and WCAG AA+ dark typography" })
+                          ]
+                        }),
+                        a.jsx("span", { className: "px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-50 text-amber-700", children: lightList.length + " Light Themes" })
+                      ]
+                    }),
+                    a.jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4", children: lightList.map(renderTemplateCard) })
+                  ]
+                }),
+                darkList.length > 0 && a.jsxs("div", {
+                  className: "space-y-3",
+                  children: [
+                    a.jsxs("div", {
+                      className: "flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2",
+                      children: [
+                        a.jsxs("div", {
+                          children: [
+                            a.jsx("h3", { className: "text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white", children: "🌙 Dark Theme Templates" }),
+                            a.jsx("p", { className: "text-xs text-slate-500", children: "Balanced navy, graphite & charcoal canvases with elevated cards (zero harsh pure black)" })
+                          ]
+                        }),
+                        a.jsx("span", { className: "px-2.5 py-1 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-700", children: darkList.length + " Dark Themes" })
+                      ]
+                    }),
+                    a.jsx("div", { className: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4", children: darkList.map(renderTemplateCard) })
+                  ]
+                })
+              ]
+            });
+          })()
         ]
       }),
 
