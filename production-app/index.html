@@ -181,7 +181,52 @@ ${S}`}class Rn extends Error{constructor({message:t,code:r,cause:n,name:s}){var 
 
 
 ${s}
-/${t}/${o}`,d=n.replace(/-----BEGIN PRIVATE KEY-----/,"").replace(/-----END PRIVATE KEY-----/,"").replace(/\s/g,""),f=atob(d),h=af(f),m=await window.crypto.subtle.importKey("pkcs8",h,{name:"RSASSA-PKCS1-v1_5",hash:{name:"SHA-256"}},!1,["sign"]),g=await window.crypto.subtle.sign("RSASSA-PKCS1-v1_5",m,af(c));let x="";const y=new Uint8Array(g);for(let k=0;k<y.byteLength;k++)x+=String.fromCharCode(y[k]);const w=btoa(x);return`https://storage.googleapis.com/${t}/${o}?GoogleAccessId=${encodeURIComponent(r)}&Expires=${s}&Signature=${encodeURIComponent(w)}`},EP={},I$=EP?.VITE_SUPABASE_URL||"https://fswlweejdyhrywvzhzvw.supabase.co",M$=EP?.VITE_SUPABASE_ANON_KEY||"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzd2x3ZWVqZHlocnl3dnpoenZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzM0NDAsImV4cCI6MjA5NTIwOTQ0MH0.2jpjjySEfYi5qPZKLeGKVBQzlj60rwI7bKxF5aGYrTI",we=O$(I$,M$),Hs=async(e,t)=>{const _name=String(t||e?.name||"upload.bin"),_ext=_name.split(".").pop()||"bin",_safe=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${_ext}`;try{if(we?.storage&&typeof we.storage.from==="function"){const{data:upData,error:upErr}=await we.storage.from("tenant-docs").upload(`uploads/${_safe}`,e,{upsert:!0,contentType:e?.type||"application/octet-stream"});if(!upErr&&upData?.path){const{data:signed}=await we.storage.from("tenant-docs").createSignedUrl(upData.path,3600);if(signed?.signedUrl)return signed.signedUrl;return `tenant-docs/${upData.path}`;}}}catch(_){}const _raw=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=ev=>ev.target?.result?res(ev.target.result):rej(new Error("Could not read selected file"));fr.onerror=()=>rej(new Error("Could not read selected file"));fr.readAsDataURL(e);});if(typeof _raw==="string"&&_raw.startsWith("data:image/")&&window.SrinoosRegHelper?.compressImageDataUrl){return await window.SrinoosRegHelper.compressImageDataUrl(_raw,1000,0.85);}return _raw;},L$=[{day:"Monday",breakfast:"Idli, Sambar, Coconut Chutney",lunch:"Rice, Dal, Veg Curry, Curd",dinner:"Chapati, Paneer Masala, Dal, Rice"},{day:"Tuesday",breakfast:"Poha, Sev, Lemon Tea",lunch:"Jeera Rice, Chana Masala, Raita",dinner:"Chapati, Aloo Gobi Dry, Dal, Rice"},{day:"Wednesday",breakfast:"Aloo Paratha, Butter, Curd",lunch:"Rice, Sambhar, Papad, Curry",dinner:"Chapati, Chicken Masala / Egg Curry, Rice"}];function sA(e,t){let pName=e.plan_name,cMeta=e.customMeta||null;if(typeof pName==="object"&&pName!==null){if(pName.isCustom){cMeta=pName;pName=JSON.stringify(pName);}else if(pName.name){pName=pName.name;}}if(!pName&&e.email){try{const cp=localStorage.getItem("saas_plan_license_"+e.email.toLowerCase().trim());if(cp)pName=cp;}catch(_){}}if(!pName&&e.id){try{const cp=localStorage.getItem("saas_plan_license_"+e.id);if(cp)pName=cp;}catch(_){}}if(!pName)pName="Starter Node";if(!cMeta&&typeof pName==="string"&&pName.startsWith("{")){try{cMeta=JSON.parse(pName)}catch(_){}}if(cMeta&&cMeta.isCustom){return{...e,plan_name:typeof pName==="string"?pName:JSON.stringify(cMeta),customMeta:cMeta,maxBuildings:cMeta.maxBuildings||5,maxUsers:cMeta.maxUsers||100};}const pLower=String(pName).toLowerCase().trim();let n=1,s=30;if(pLower.includes("enterprise")){n=999;s=99999;}else if(pLower.includes("scale")){n=3;s=999;}else{const r=(t||[]).find(o=>o.name===pName);if(r){n=r.maxBuildings||1;s=r.maxUsers??30;}}return{...e,plan_name:pName,maxBuildings:n,maxUsers:s};}function CP(e){const bList=(Ee.getState().rawBuildings||[]).filter(b=>b.ownerId===e||b.owner_id===e||b.owner===e);return bList.map(b=>b.name||b.id).filter(Boolean)}async function iA(e){const t=new TextEncoder().encode(e),r=await crypto.subtle.digest("SHA-256",t);return Array.from(new Uint8Array(r)).map(s=>s.toString(16).padStart(2,"0")).join("")}const oA=["relational-layout-data","buildings-data","whitelabel-customizations-data","losses-data","shifting-history-data","activity-logs-data","weekly-dining-menu-data","account-limits-data","tenants-data","documents-data","onboarding-apps-data","invoices-data","subscription-payments-data","admin-payment-settings-data","sla-ticket-","guest-reg-","sa-broadcast-","automation-rules-data","automation-logs-data","saas-","owner-support-","reg-status-registry-data","meal-skips-data-","dining-menu-broadcast-","manager-accounts-registry-data","lead-web-enquiry-","discovery-runs-data","external-discovery-history-data","user-theme-pref-"],E0=[{id:"owner-1786516458271",name:"dukes",email:"dukes@gmail.com",password:"tenat123",role:"OWNER",status:"ACTIVE"},{id:"acc1",name:"Super Admin Root",email:"admin@srinoos.com",password:"admin@Srinoos#9467",role:"SUPER_ADMIN",status:"ACTIVE"},{id:"acc2",name:"Shrinivas",email:"shree@gmail.com",password:"owner@shreehub#2026",role:"OWNER",status:"ACTIVE"},{id:"acc3",name:"Rahul Verma",email:"resident@RahulVerma#55",password:"tenant@rahul#2026",role:"TENANT",status:"ACTIVE"},{id:"acc4",name:"PG Manager Rajesh",email:"manager@gmail.com",password:"manager@rajesh#2026",role:"MANAGER",status:"ACTIVE",ownerId:"acc-1795442411871",assignedBuildings:[],plan_name:"dashboard,tenants,rooms,financials"}];function Gh(e,t){let r=e?e.split("?metadata=")[0]:"";if(r&&r.length>20000&&r.startsWith("data:image/")){r="https://api.dicebear.com/7.x/adventurer/svg?seed=avatar";}try{const n=btoa(encodeURIComponent(JSON.stringify(t)));return r?`${r}?metadata=${n}`:`?metadata=${n}`}catch(n){return console.error("Failed to encode metadata to base64:",n),r||""}}function lA(e){if(!e)return{avatar:"",metadata:{}};const t=e.split("?metadata="),r=t[0];let n={};if(t[1])try{let b=decodeURIComponent(t[1]).trim(),w=atob(b);try{n=JSON.parse(decodeURIComponent(w))}catch(_){n=JSON.parse(w)}}catch(s){console.error("Failed to decode metadata from base64:",s)}return{avatar:r,metadata:n}}window.lA=lA;window.getTenantPrivateDocs = (tenant, localDocs) => {
+/${t}/${o}`,d=n.replace(/-----BEGIN PRIVATE KEY-----/,"").replace(/-----END PRIVATE KEY-----/,"").replace(/\s/g,""),f=atob(d),h=af(f),m=await window.crypto.subtle.importKey("pkcs8",h,{name:"RSASSA-PKCS1-v1_5",hash:{name:"SHA-256"}},!1,["sign"]),g=await window.crypto.subtle.sign("RSASSA-PKCS1-v1_5",m,af(c));let x="";const y=new Uint8Array(g);for(let k=0;k<y.byteLength;k++)x+=String.fromCharCode(y[k]);const w=btoa(x);return`https://storage.googleapis.com/${t}/${o}?GoogleAccessId=${encodeURIComponent(r)}&Expires=${s}&Signature=${encodeURIComponent(w)}`},EP={},I$=EP?.VITE_SUPABASE_URL||"https://fswlweejdyhrywvzhzvw.supabase.co",M$=EP?.VITE_SUPABASE_ANON_KEY||"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzd2x3ZWVqZHlocnl3dnpoenZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2MzM0NDAsImV4cCI6MjA5NTIwOTQ0MH0.2jpjjySEfYi5qPZKLeGKVBQzlj60rwI7bKxF5aGYrTI",we=O$(I$,M$),Hs=async(e,t)=>{const _name=String(t||e?.name||"upload.bin"),_ext=_name.split(".").pop()||"bin",_safe=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.${_ext}`;try{if(we?.storage&&typeof we.storage.from==="function"){const{data:upData,error:upErr}=await we.storage.from("tenant-docs").upload(`uploads/${_safe}`,e,{upsert:!0,contentType:e?.type||"application/octet-stream"});if(!upErr&&upData?.path){const{data:signed}=await we.storage.from("tenant-docs").createSignedUrl(upData.path,3600);if(signed?.signedUrl)return signed.signedUrl;return `tenant-docs/${upData.path}`;}}}catch(_){}const _raw=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=ev=>ev.target?.result?res(ev.target.result):rej(new Error("Could not read selected file"));fr.onerror=()=>rej(new Error("Could not read selected file"));fr.readAsDataURL(e);});if(typeof _raw==="string"&&_raw.startsWith("data:image/")&&window.SrinoosRegHelper?.compressImageDataUrl){return await window.SrinoosRegHelper.compressImageDataUrl(_raw,1000,0.85);}return _raw;},L$=[{day:"Monday",breakfast:"Idli, Sambar, Coconut Chutney",lunch:"Rice, Dal, Veg Curry, Curd",dinner:"Chapati, Paneer Masala, Dal, Rice"},{day:"Tuesday",breakfast:"Poha, Sev, Lemon Tea",lunch:"Jeera Rice, Chana Masala, Raita",dinner:"Chapati, Aloo Gobi Dry, Dal, Rice"},{day:"Wednesday",breakfast:"Aloo Paratha, Butter, Curd",lunch:"Rice, Sambhar, Papad, Curry",dinner:"Chapati, Chicken Masala / Egg Curry, Rice"}];function sA(e,t){let pName=e.plan_name,cMeta=e.customMeta||null;if(typeof pName==="object"&&pName!==null){if(pName.isCustom){cMeta=pName;pName=JSON.stringify(pName);}else if(pName.name){pName=pName.name;}}if(!pName&&e.email){try{const cp=localStorage.getItem("saas_plan_license_"+e.email.toLowerCase().trim());if(cp)pName=cp;}catch(_){}}if(!pName&&e.id){try{const cp=localStorage.getItem("saas_plan_license_"+e.id);if(cp)pName=cp;}catch(_){}}if(!pName)pName="Starter Node";if(!cMeta&&typeof pName==="string"&&pName.startsWith("{")){try{cMeta=JSON.parse(pName)}catch(_){}}if(cMeta&&cMeta.isCustom){return{...e,plan_name:typeof pName==="string"?pName:JSON.stringify(cMeta),customMeta:cMeta,maxBuildings:cMeta.maxBuildings||5,maxUsers:cMeta.maxUsers||100};}const pLower=String(pName).toLowerCase().trim();let n=1,s=30;if(pLower.includes("enterprise")){n=999;s=99999;}else if(pLower.includes("scale")){n=3;s=999;}else{const r=(t||[]).find(o=>o.name===pName);if(r){n=r.maxBuildings||1;s=r.maxUsers??30;}}return{...e,plan_name:pName,maxBuildings:n,maxUsers:s};}function CP(e){const bList=(Ee.getState().rawBuildings||[]).filter(b=>b.ownerId===e||b.owner_id===e||b.owner===e);return bList.map(b=>b.name||b.id).filter(Boolean)}async function iA(e){const t=new TextEncoder().encode(e),r=await crypto.subtle.digest("SHA-256",t);return Array.from(new Uint8Array(r)).map(s=>s.toString(16).padStart(2,"0")).join("")}const oA=["relational-layout-data","buildings-data","whitelabel-customizations-data","losses-data","shifting-history-data","activity-logs-data","weekly-dining-menu-data","account-limits-data","tenants-data","documents-data","onboarding-apps-data","invoices-data","subscription-payments-data","admin-payment-settings-data","sla-ticket-","guest-reg-","sa-broadcast-","automation-rules-data","automation-logs-data","saas-","owner-support-","reg-status-registry-data","meal-skips-data-","dining-menu-broadcast-","manager-accounts-registry-data","lead-web-enquiry-","discovery-runs-data","external-discovery-history-data","user-theme-pref-"],E0=[{id:"owner-1786516458271",name:"dukes",email:"dukes@gmail.com",password:"tenat123",role:"OWNER",status:"ACTIVE"},{id:"acc1",name:"Super Admin Root",email:"admin@srinoos.com",password:"admin@Srinoos#9467",role:"SUPER_ADMIN",status:"ACTIVE"},{id:"acc2",name:"Shrinivas",email:"shree@gmail.com",password:"owner@shreehub#2026",role:"OWNER",status:"ACTIVE"},{id:"acc3",name:"Rahul Verma",email:"resident@RahulVerma#55",password:"tenant@rahul#2026",role:"TENANT",status:"ACTIVE"},{id:"acc4",name:"PG Manager Rajesh",email:"manager@gmail.com",password:"manager@rajesh#2026",role:"MANAGER",status:"ACTIVE",ownerId:"acc-1795442411871",assignedBuildings:[],plan_name:"dashboard,tenants,rooms,financials"}];function Gh(e,t){let r=e?e.split("?metadata=")[0]:"";if(r&&r.length>20000&&r.startsWith("data:image/")){r="https://api.dicebear.com/7.x/adventurer/svg?seed=avatar";}try{const n=btoa(encodeURIComponent(JSON.stringify(t)));return r?`${r}?metadata=${n}`:`?metadata=${n}`}catch(n){return console.error("Failed to encode metadata to base64:",n),r||""}}function lA(e){if(!e)return{avatar:"",metadata:{}};const t=e.split("?metadata="),r=t[0];let n={};if(t[1])try{let b=decodeURIComponent(t[1]).trim(),w=atob(b);try{n=JSON.parse(decodeURIComponent(w))}catch(_){n=JSON.parse(w)}}catch(s){console.error("Failed to decode metadata from base64:",s)}return{avatar:r,metadata:n}}window.lA=lA;
+// ============================================================================
+// UNIVERSAL FRESH SIGNED URL RESOLVER FOR SUPABASE STORAGE (Fixes HTTP 400 InvalidJWT)
+// - Detects expired/active /storage/v1/object/(sign|authenticated|public)/<bucket>/<path>
+//   and raw bucket paths (e.g. tenant-docs/uploads/...)
+// - Generates fresh 1-hour signed URLs on demand (respecting RLS, cached 45 min in memory)
+// ============================================================================
+window.__srinoosSignedUrlCache = window.__srinoosSignedUrlCache || new Map();
+window.parseSupabaseStorageRef = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const u = rawUrl.trim();
+  if (!u || u.startsWith("data:") || u.startsWith("blob:")) return null;
+  const m = u.match(/\/storage\/v1\/object\/(?:sign|authenticated|public)\/([^\/?#]+)\/([^?#]+)/i);
+  if (m) {
+    try { return { bucket: decodeURIComponent(m[1]), path: decodeURIComponent(m[2]) }; }
+    catch (_) { return { bucket: m[1], path: m[2] }; }
+  }
+  if (!u.startsWith("http://") && !u.startsWith("https://")) {
+    const clean = u.replace(/^\/+/, "");
+    const parts = clean.split("/");
+    if (parts.length > 1) return { bucket: parts[0], path: parts.slice(1).join("/") };
+    return { bucket: "tenant-docs", path: clean };
+  }
+  return null;
+};
+
+window.resolveFreshStorageUrl = async (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== "string") return rawUrl || "";
+  const ref = window.parseSupabaseStorageRef(rawUrl);
+  if (!ref || typeof we === "undefined" || !we?.storage) return rawUrl;
+  const cacheKey = ref.bucket + "/" + ref.path;
+  const cached = window.__srinoosSignedUrlCache.get(cacheKey);
+  if (cached && cached.exp > Date.now()) return cached.url;
+  try {
+    const { data, error } = await we.storage.from(ref.bucket).createSignedUrl(ref.path, 3600);
+    if (!error && data?.signedUrl) {
+      window.__srinoosSignedUrlCache.set(cacheKey, { url: data.signedUrl, exp: Date.now() + 45 * 60 * 1000 });
+      return data.signedUrl;
+    }
+  } catch (err) {
+    console.warn("Fresh signed URL generation failed for " + cacheKey + ":", err);
+  }
+  return rawUrl;
+};
+
+window.getTenantPrivateDocs = (tenant, localDocs) => {
   if (!tenant) return [];
   const stEe = (typeof Ee !== "undefined" && Ee?.getState) ? Ee.getState() : {};
   const stWin = (typeof window !== "undefined" && window.store?.getState) ? window.store.getState() : {};
@@ -251,9 +296,11 @@ window.fetchTenantDocumentsLive = async (tenant) => {
       const toLoad = [];
       for (const mr of metaRows) {
         const cached = existingById.get(mr.id);
-        const cachedUrl = cached?.fileUrl || cached?.file_url || cached?.url || "";
+        let cachedUrl = cached?.fileUrl || cached?.file_url || cached?.url || "";
         if (cachedUrl) {
-          fetched.push({ ...cached, id: mr.id, name: mr.name || cached.name, type: mr.type || cached.type, tenantName: mr.tenant_name || tName, date: mr.date || cached.date, fileUrl: cachedUrl, file_url: cachedUrl, url: cachedUrl });
+          if (window.parseSupabaseStorageRef?.(cachedUrl)) cachedUrl = await window.resolveFreshStorageUrl(cachedUrl);
+          const normType = (cachedUrl.startsWith("data:image/") || /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(cachedUrl)) ? "IMAGE" : ((cachedUrl.startsWith("data:application/pdf") || /\.pdf(\?|#|$)/i.test(cachedUrl)) ? "PDF" : (mr.type || cached.type || "IMAGE"));
+          fetched.push({ ...cached, id: mr.id, name: mr.name || cached.name, type: normType, tenantName: mr.tenant_name || tName, date: mr.date || cached.date, created_at: mr.created_at || cached.created_at, fileUrl: cachedUrl, file_url: cachedUrl, url: cachedUrl });
         } else {
           toLoad.push(mr);
         }
@@ -266,19 +313,12 @@ window.fetchTenantDocumentsLive = async (tenant) => {
             const { data: one } = await we.from("documents").select("id,name,type,tenant_name,date,created_at,file_url").eq("id", mr.id).maybeSingle();
             if (!one) return null;
             let u = one.file_url || "";
-            if (u && !u.startsWith("data:") && !u.startsWith("http") && !u.startsWith("blob:") && we?.storage) {
-              try {
-                const parts = u.replace(/^\/+/, "").split("/");
-                const bucket = parts.length > 1 ? parts[0] : "documents";
-                const fpath = parts.length > 1 ? parts.slice(1).join("/") : u;
-                const signed = await we.storage.from(bucket).createSignedUrl(fpath, 300);
-                if (signed?.data?.signedUrl) u = signed.data.signedUrl;
-              } catch (_) {}
-            }
+            if (u && window.resolveFreshStorageUrl) u = await window.resolveFreshStorageUrl(u);
+            const _normType = (u.startsWith("data:image/") || /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(u)) ? "IMAGE" : ((u.startsWith("data:application/pdf") || /\.pdf(\?|#|$)/i.test(u)) ? "PDF" : (one.type || "IMAGE"));
             return {
               id: one.id,
               name: one.name || "Uploaded Document",
-              type: one.type || (u.startsWith("data:application/pdf") || /\.pdf(\?|$)/i.test(u) ? "PDF" : "IMAGE"),
+              type: _normType,
               tenantName: one.tenant_name || tName,
               tenantId: tenant.id,
               ownerId: tenant.ownerId || tenant.owner_id || st.getActiveOwnerId?.() || undefined,
@@ -309,11 +349,14 @@ window.fetchTenantDocumentsLive = async (tenant) => {
     return window.getTenantPrivateDocs(tenant);
   }
 };
-window.viewSrinoosDocument = (url, name, type, tenantName) => {
+window.viewSrinoosDocument = async (url, name, type, tenantName) => {
+  if (url && window.resolveFreshStorageUrl) url = await window.resolveFreshStorageUrl(url);
   const safeName = name || "KYC Verification Document";
   const safeTenant = tenantName || "Resident";
-  const isImg = (type === "IMAGE") || /\.(png|jpe?g|webp|gif|svg)$/i.test(url || "") || (url || "").startsWith("data:image/");
-  const isPdf = (type === "PDF") || /\.pdf$/i.test(url || "") || (url || "").startsWith("data:application/pdf");
+  const urlLooksImg = /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(url || "") || (url || "").startsWith("data:image/");
+  const urlLooksPdf = /\.pdf(\?|#|$)/i.test(url || "") || (url || "").startsWith("data:application/pdf");
+  const isImg = urlLooksImg || (!urlLooksPdf && type === "IMAGE");
+  const isPdf = urlLooksPdf || (!urlLooksImg && type === "PDF");
 
   const existing = document.getElementById("srinoos-document-viewer-modal");
   if (existing) existing.remove();
@@ -1091,7 +1134,9 @@ window.SrinoosPdfEngine = (() => {
     let src = rawUrl.trim();
     if (!src) return null;
 
-    // If private Supabase storage path (not data: or http:), sign via existing authenticated client
+    if (window.resolveFreshStorageUrl && window.parseSupabaseStorageRef?.(src)) {
+      src = await window.resolveFreshStorageUrl(src);
+    }
     if (!src.startsWith("data:") && !src.startsWith("http://") && !src.startsWith("https://") && !src.startsWith("blob:")) {
       try {
         if (typeof we !== "undefined" && we?.storage) {
@@ -1157,6 +1202,9 @@ window.SrinoosPdfEngine = (() => {
     const pdfjs = await ensurePdfJs();
     if (!pdfjs) throw new Error("PDF renderer unavailable");
     let src = rawUrl.trim();
+    if (window.resolveFreshStorageUrl && window.parseSupabaseStorageRef?.(src)) {
+      src = await window.resolveFreshStorageUrl(src);
+    }
     if (!src.startsWith("data:") && !src.startsWith("http") && !src.startsWith("blob:") && typeof we !== "undefined" && we?.storage) {
       const parts = src.replace(/^\/+/, "").split("/");
       const bucket = parts.length > 1 ? parts[0] : "documents";
@@ -2531,6 +2579,7 @@ window.generateKycDocumentPdfBytes = (filename, type, tenantName, org, owner) =>
 };
 
 window.downloadSrinoosDocument = async (url, filename, type, tenantName) => {
+  if (url && window.resolveFreshStorageUrl) url = await window.resolveFreshStorageUrl(url);
   var safeName = (filename || "document").replace(/[^a-zA-Z0-9_\-.]/g, "_");
   var isImg = (type === "IMAGE") || (url && (url.indexOf("data:image/") === 0 || url.indexOf(".png") !== -1 || url.indexOf(".jpg") !== -1 || url.indexOf(".jpeg") !== -1 || url.indexOf(".webp") !== -1 || url.indexOf(".gif") !== -1));
   var ext = isImg ? ".jpg" : ".pdf";
@@ -2627,7 +2676,8 @@ window.downloadSrinoosDocument = async (url, filename, type, tenantName) => {
   }
 };
 
-window.printSrinoosDocument = (url, name, type, tenantName) => {
+window.printSrinoosDocument = async (url, name, type, tenantName) => {
+  if (url && window.resolveFreshStorageUrl) url = await window.resolveFreshStorageUrl(url);
   var safeName = name || "KYC Verification Document";
   var safeTenant = tenantName || "Resident";
   var isImg = (type === "IMAGE") || (url && (url.indexOf("data:image/") === 0 || url.indexOf(".png") !== -1 || url.indexOf(".jpg") !== -1 || url.indexOf(".jpeg") !== -1 || url.indexOf(".webp") !== -1 || url.indexOf(".gif") !== -1));
