@@ -3232,10 +3232,46 @@ const defaultServicesDirectorySeed = {
 window.getServicesDirectory = () => {
   try {
     const allDbNotices = Ee.getState().allDbNotices || [];
-    const notice = allDbNotices.find(n => n.id === "saas-services-directory-data");
-    if (notice?.content) {
-      const parsed = JSON.parse(notice.content);
-      if (parsed?.categories && parsed?.providers) return parsed;
+    const masterNotice = allDbNotices.find(n => n && n.id === "saas-services-directory-data");
+    const ownerNotices = allDbNotices.filter(n => n && typeof n.id === "string" && n.id.startsWith("saas-services-owner-"));
+
+    let categories = defaultServicesDirectorySeed.categories;
+    const providerMap = new Map();
+
+    if (masterNotice?.content) {
+      const parsed = JSON.parse(masterNotice.content);
+      if (Array.isArray(parsed?.categories) && parsed.categories.length > 0) categories = parsed.categories;
+      if (Array.isArray(parsed?.providers)) {
+        parsed.providers.forEach(p => { if (p && p.id) providerMap.set(p.id, p); });
+      }
+    }
+
+    // Merge authoritative per-owner Supabase allocation notices (saas-services-owner-<ownerId>)
+    if (ownerNotices.length > 0) {
+      const ownerIdsCovered = new Set();
+      const ownerScopedItems = [];
+      ownerNotices.forEach(nt => {
+        try {
+          const oid = nt.owner_id || String(nt.id).replace("saas-services-owner-", "");
+          if (oid) ownerIdsCovered.add(oid);
+          const parsed = typeof nt.content === "string" ? JSON.parse(nt.content) : nt.content;
+          const items = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.providers) ? parsed.providers : []);
+          items.forEach(p => {
+            if (p && p.id) ownerScopedItems.push({ ...p, ownerId: p.ownerId || oid });
+          });
+        } catch(_) {}
+      });
+      // Replace any master entries belonging to covered owners with the authoritative per-owner rows
+      for (const [pid, p] of Array.from(providerMap.entries())) {
+        if (p?.ownerId && ownerIdsCovered.has(p.ownerId)) {
+          providerMap.delete(pid);
+        }
+      }
+      ownerScopedItems.forEach(p => providerMap.set(p.id, p));
+    }
+
+    if (masterNotice?.content || ownerNotices.length > 0) {
+      return { categories, providers: Array.from(providerMap.values()) };
     }
   } catch(_) {}
 
@@ -3250,40 +3286,64 @@ window.getServicesDirectory = () => {
   return defaultServicesDirectorySeed;
 };
 
-window.saveServicesDirectory = async (categories, providers) => {
-  const data = { categories, providers, updatedAt: new Date().toISOString() };
+window.saveServicesDirectory = async (categories, providers, affectedOwnerIds) => {
+  // Strict Super Admin permission guard
+  const currentUser = Ee.getState()?.user;
+  if (currentUser && currentUser.role && currentUser.role !== "SUPER_ADMIN") {
+    throw new Error("Permission Denied: Only Super Admin can manage Services & Essentials allocations.");
+  }
+
+  const nowIso = new Date().toISOString();
+  const dateLabel = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date());
+  const data = { categories, providers, updatedAt: nowIso };
   const jsonStr = JSON.stringify(data);
+
+  const upsertRows = [{
+    id: "saas-services-directory-data",
+    title: "Services & Daily Essentials Directory",
+    date: dateLabel,
+    content: jsonStr,
+    owner_id: "acc1"
+  }];
+
+  // Build dedicated per-owner Supabase allocation rows linked by owner_id
+  const ownerSet = new Set(Array.isArray(affectedOwnerIds) ? affectedOwnerIds.filter(Boolean) : []);
+  (providers || []).forEach(p => { if (p?.ownerId) ownerSet.add(p.ownerId); });
+
+  ownerSet.forEach(oid => {
+    const ownerProvs = (providers || []).filter(p => p && p.ownerId === oid);
+    upsertRows.push({
+      id: "saas-services-owner-" + oid,
+      title: "Allocated Services & Essentials (" + oid + ")",
+      date: dateLabel,
+      content: JSON.stringify({ ownerId: oid, providers: ownerProvs, updatedAt: nowIso }),
+      owner_id: oid
+    });
+  });
+
+  // Persist to Supabase and verify ZERO database errors
+  const { error } = await we.from("notices").upsert(upsertRows, { onConflict: "id" });
+  if (error) {
+    console.error("Supabase services allocation save failed:", error);
+    throw new Error(error.message || "Failed to save service allocation to Supabase database.");
+  }
+
   try {
     localStorage.setItem("srinoos_services_directory", jsonStr);
   } catch(_) {}
 
+  // Update in-memory Zustand store immediately
+  const curN = Ee.getState().allDbNotices || [];
+  const upsertMap = new Map(upsertRows.map(r => [r.id, r]));
+  const kept = curN.filter(x => x && !upsertMap.has(x.id));
+  const uNotices = [...upsertRows, ...kept];
+  if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
+  else Ee.setState({ allDbNotices: uNotices });
+
   window.dispatchEvent(new CustomEvent("srinoos_services_updated", { detail: data }));
-
-  try {
-    const regN = {
-      id: "saas-services-directory-data",
-      title: "Services & Daily Essentials Directory",
-      date: new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date()),
-      content: jsonStr,
-      owner_id: "acc1"
-    };
-    const curN = Ee.getState().allDbNotices || [];
-    const uNotices = curN.some(x => x.id === "saas-services-directory-data")
-      ? curN.map(x => x.id === "saas-services-directory-data" ? regN : x)
-      : [...curN, regN];
-    if (Ee.getState().setAllDbNotices) Ee.getState().setAllDbNotices(uNotices);
-    else Ee.setState({ allDbNotices: uNotices });
-
-    await we.from("notices").upsert([regN], { onConflict: "id" });
-  } catch(err) {
-    console.warn("Supabase services directory sync error:", err);
-  }
   return data;
 };
 
-// ==========================================
-// SRINOOS PER-OWNER & PER-BUILDING SERVICES HELPER
-// ==========================================
 // ==========================================
 // SUPER ADMIN PLATFORM OVERVIEW: OFFICIAL WEBSITE QR CODE CARD
 // ==========================================
@@ -3529,46 +3589,51 @@ function SuperAdminWebsiteQrCard() {
 window.SrinoosServicesHelper = {
   normalizeKey: v => String(v || "").trim().toLowerCase(),
 
-  getOwnersAndBuildings: () => {
+  getOwnersAndBuildings: (cloudOwners, cloudBuildings) => {
     const st = Ee.getState() || {};
     const rawAccs = (st.rawAccounts && st.rawAccounts.length ? st.rawAccounts : st.accounts) || [];
-    const owners = rawAccs
-      .filter(a => a && a.role === "OWNER")
-      .map(a => ({
+    const ownerMap = new Map();
+
+    const addOwner = a => {
+      if (!a || !a.id) return;
+      if (a.role && a.role !== "OWNER") return;
+      ownerMap.set(a.id, {
         id: a.id,
         name: a.name || a.pgName || a.email || a.id,
         email: a.email || "",
         phone: a.phone || ""
-      }));
+      });
+    };
 
-    const ownerMap = new Map(owners.map(o => [o.id, o]));
+    rawAccs.filter(a => a && a.role === "OWNER").forEach(addOwner);
+    (Array.isArray(cloudOwners) ? cloudOwners : []).forEach(addOwner);
+
     const bldMap = new Map();
-
     const registerBuilding = (b, fallbackOwnerId) => {
       if (!b) return;
       const bName = String(b.name || b.buildingName || "").trim();
       const bId = String(b.id || bName).trim();
       if (!bId && !bName) return;
       const oid = String(b.ownerId || b.owner_id || fallbackOwnerId || "").trim();
-      const key = bId + "::" + oid;
       const existing = bldMap.get(bId);
       if (!existing || (!existing.ownerId && oid)) {
         bldMap.set(bId, {
           id: bId,
           name: bName || bId,
           ownerId: oid,
-          ownerName: ownerMap.get(oid)?.name || b.ownerName || (oid ? oid : "Unassigned Owner"),
+          ownerName: ownerMap.get(oid)?.name || b.ownerName || (oid || "Unassigned Owner"),
           address: b.address || "",
           city: b.city || ""
         });
-      } else if (existing && bName && existing.name === existing.id) {
-        existing.name = bName;
+      } else if (existing) {
+        if (bName && existing.name === existing.id) existing.name = bName;
+        if (oid && !existing.ownerName) existing.ownerName = ownerMap.get(oid)?.name || oid;
       }
-      void key;
     };
 
     (st.rawBuildings || []).forEach(b => registerBuilding(b, b.ownerId));
     (st.buildings || []).forEach(b => registerBuilding(b, b.ownerId));
+    (Array.isArray(cloudBuildings) ? cloudBuildings : []).forEach(b => registerBuilding(b, b.ownerId));
 
     const allNotices = st.allDbNotices || [];
     allNotices.forEach(nt => {
@@ -3586,21 +3651,11 @@ window.SrinoosServicesHelper = {
       }
     });
 
-    // Also include any building referenced by tenants if not already in map
-    const rawTenants = (st.rawTenants && st.rawTenants.length ? st.rawTenants : st.tenants) || [];
-    rawTenants.forEach(t => {
-      if (!t) return;
-      const bIdOrName = t.buildingId || t.buildingName || t.building;
-      if (!bIdOrName) return;
-      const already = Array.from(bldMap.values()).some(
-        bl => bl.id === bIdOrName || bl.name.toLowerCase() === String(bIdOrName).toLowerCase()
-      );
-      if (!already) {
-        registerBuilding({ id: bIdOrName, name: t.buildingName || t.building || bIdOrName, ownerId: t.ownerId || "" }, t.ownerId || "");
-      }
-    });
+    const owners = Array.from(ownerMap.values()).sort((x, y) => (x.name || "").localeCompare(y.name || ""));
+    const buildings = Array.from(bldMap.values())
+      .map(bl => ({ ...bl, ownerName: ownerMap.get(bl.ownerId)?.name || bl.ownerName || bl.ownerId }))
+      .sort((x, y) => (x.name || "").localeCompare(y.name || ""));
 
-    const buildings = Array.from(bldMap.values()).sort((x, y) => (x.name || "").localeCompare(y.name || ""));
     return { owners, buildings, ownerMap };
   },
 
@@ -3635,54 +3690,106 @@ window.SrinoosServicesHelper = {
     const { ownerId = "", buildingId = "", buildingName = "", showAllOwnerBuildings = !1, allBuildings = [] } = ctx || {};
     const norm = window.SrinoosServicesHelper.normalizeKey;
     const targetOwner = norm(ownerId);
+    if (!targetOwner) return [];
+
     const hasSpecificBuilding = !showAllOwnerBuildings && Boolean(norm(buildingId) || norm(buildingName)) && norm(buildingId) !== "all" && norm(buildingName) !== "all";
 
     return list.filter(p => {
       if (!p || p.active === !1) return !1;
       const scope = window.SrinoosServicesHelper.getProviderScope(p);
-      // Strict isolation: unassigned/legacy global entries are not leaked into building-specific views
       if (scope === "GLOBAL") return !1;
-      if (targetOwner && norm(p.ownerId) && norm(p.ownerId) !== targetOwner) return !1;
-      if (targetOwner && !norm(p.ownerId)) return !1;
+      if (norm(p.ownerId) !== targetOwner) return !1;
 
       if (hasSpecificBuilding) {
         if (scope === "OWNER") return !0;
         return window.SrinoosServicesHelper.matchesBuilding(p, buildingId, buildingName, allBuildings);
       }
-      // PG Owner viewing "ALL" buildings: show all services allocated to this PG Owner (owner-wide + any of their buildings)
-      return Boolean(targetOwner && norm(p.ownerId) === targetOwner);
+      return !0;
     });
   },
 
-  fetchLatestFromCloud: async () => {
+  fetchLatestFromCloud: async (specificOwnerId) => {
     try {
-      const { data } = await we.from("notices").select("*").eq("id", "saas-services-directory-data").maybeSingle();
-      if (data && data.content) {
-        const parsed = JSON.parse(data.content);
-        if (parsed?.categories && parsed?.providers) {
-          try { localStorage.setItem("srinoos_services_directory", data.content); } catch(_) {}
-          const curN = Ee.getState().allDbNotices || [];
-          const nextN = curN.some(x => x.id === "saas-services-directory-data")
-            ? curN.map(x => x.id === "saas-services-directory-data" ? data : x)
-            : [...curN, data];
-          Ee.setState({ allDbNotices: nextN });
-          window.dispatchEvent(new CustomEvent("srinoos_services_updated", { detail: parsed }));
-          return parsed;
-        }
+      const queries = [
+        we.from("notices").select("*").eq("id", "saas-services-directory-data"),
+        specificOwnerId
+          ? we.from("notices").select("*").eq("id", "saas-services-owner-" + specificOwnerId)
+          : we.from("notices").select("*").like("id", "saas-services-owner-%")
+      ];
+      const results = await Promise.all(queries.map(q => Promise.resolve(q).then(r => r, () => ({ data: [] }))));
+      const fetchedNotices = [];
+      results.forEach(r => { if (r && Array.isArray(r.data)) fetchedNotices.push(...r.data); });
+
+      if (fetchedNotices.length > 0) {
+        const curN = Ee.getState().allDbNotices || [];
+        const fMap = new Map(fetchedNotices.map(n => [n.id, n]));
+        const nextN = [...fetchedNotices, ...curN.filter(x => x && !fMap.has(x.id))];
+        Ee.setState({ allDbNotices: nextN });
       }
-    } catch(_) {}
-    return window.getServicesDirectory();
+      const mergedDir = window.getServicesDirectory();
+      try { localStorage.setItem("srinoos_services_directory", JSON.stringify(mergedDir)); } catch(_) {}
+      window.dispatchEvent(new CustomEvent("srinoos_services_updated", { detail: mergedDir }));
+      return mergedDir;
+    } catch(_) {
+      return window.getServicesDirectory();
+    }
+  },
+
+  fetchCloudOwnersAndBuildings: async (specificOwnerId) => {
+    try {
+      const [accRes, bldRes] = await Promise.all([
+        specificOwnerId
+          ? we.from("accounts").select("id,name,email,phone,role").eq("id", specificOwnerId)
+          : we.from("accounts").select("id,name,email,phone,role").eq("role", "OWNER"),
+        specificOwnerId
+          ? we.from("notices").select("id,owner_id,content").in("id", ["buildings-data-" + specificOwnerId, "buildings-data-global-admin"])
+          : we.from("notices").select("id,owner_id,content").like("id", "buildings-data%")
+      ]);
+
+      const cloudOwners = Array.isArray(accRes?.data) ? accRes.data : [];
+      const cloudBuildings = [];
+      const seenBld = new Set();
+
+      (Array.isArray(bldRes?.data) ? bldRes.data : []).forEach(nt => {
+        if (!nt?.content) return;
+        try {
+          const arr = JSON.parse(nt.content);
+          if (Array.isArray(arr)) {
+            const derivedOid = String(nt.id).startsWith("buildings-data-") && nt.id !== "buildings-data-global-admin"
+              ? String(nt.id).replace("buildings-data-", "")
+              : (nt.owner_id && nt.owner_id !== "acc1" ? nt.owner_id : "");
+            arr.forEach(b => {
+              if (!b) return;
+              const bid = b.id || b.name;
+              const oid = b.ownerId || derivedOid;
+              if (specificOwnerId && oid && oid !== specificOwnerId) return;
+              if (bid && !seenBld.has(bid)) {
+                seenBld.add(bid);
+                cloudBuildings.push({ ...b, id: bid, name: b.name || bid, ownerId: oid });
+              }
+            });
+          }
+        } catch(_) {}
+      });
+
+      return { cloudOwners, cloudBuildings };
+    } catch(_) {
+      return { cloudOwners: [], cloudBuildings: [] };
+    }
   }
 };
 
 // ==========================================
 // SUPER ADMIN SERVICES DIRECTORY MANAGER
-// (Per-PG-Owner & Per-Building Allocations)
+// (Full Control • Per-PG-Owner & Per-Building Allocations)
 // ==========================================
 function SuperAdminServicesDirectoryManager() {
   const allDbNotices = Ee(s => s.allDbNotices);
   const rawAccounts = Ee(s => s.rawAccounts);
   const rawBuildings = Ee(s => s.rawBuildings);
+
+  const [cloudOwners, setCloudOwners] = b.useState([]);
+  const [cloudBuildings, setCloudBuildings] = b.useState([]);
   const [directory, setDirectory] = b.useState(() => window.getServicesDirectory());
   const [selectedOwnerFilter, setSelectedOwnerFilter] = b.useState("ALL");
   const [selectedBuildingFilter, setSelectedBuildingFilter] = b.useState("ALL");
@@ -3709,7 +3816,6 @@ function SuperAdminServicesDirectoryManager() {
   const [supServiceLocation, setSupServiceLocation] = b.useState("");
   const [supDailyEssentials, setSupDailyEssentials] = b.useState("");
   const [supPricing, setSupPricing] = b.useState("");
-  const [supLogoUrl, setSupLogoUrl] = b.useState("");
   const [supActive, setSupActive] = b.useState(!0);
   const [supNotes, setSupNotes] = b.useState("");
 
@@ -3720,11 +3826,29 @@ function SuperAdminServicesDirectoryManager() {
   const [catSubcats, setCatSubcats] = b.useState("");
 
   const { owners, buildings } = b.useMemo(
-    () => window.SrinoosServicesHelper.getOwnersAndBuildings(),
-    [allDbNotices, rawAccounts, rawBuildings]
+    () => window.SrinoosServicesHelper.getOwnersAndBuildings(cloudOwners, cloudBuildings),
+    [allDbNotices, rawAccounts, rawBuildings, cloudOwners, cloudBuildings]
   );
 
-  // Sync directory when store notices or custom event updates
+  // Hydrate owners, buildings, and latest cloud allocations directly from Supabase on mount
+  const syncAllFromCloud = b.useCallback(async (showToast) => {
+    setIsSyncing(!0);
+    try {
+      const [obRes, dirRes] = await Promise.all([
+        window.SrinoosServicesHelper.fetchCloudOwnersAndBuildings(),
+        window.SrinoosServicesHelper.fetchLatestFromCloud()
+      ]);
+      if (obRes?.cloudOwners) setCloudOwners(obRes.cloudOwners);
+      if (obRes?.cloudBuildings) setCloudBuildings(obRes.cloudBuildings);
+      if (dirRes?.categories && dirRes?.providers) setDirectory(dirRes);
+      if (showToast) z.success("Synced latest PG Owners, Buildings & Service Allocations from Supabase.");
+    } catch(e) {
+      if (showToast) z.error("Sync failed: " + (e?.message || "Network error"));
+    } finally {
+      setIsSyncing(!1);
+    }
+  }, []);
+
   b.useEffect(() => {
     const fresh = window.getServicesDirectory();
     if (fresh?.categories && fresh?.providers) setDirectory(fresh);
@@ -3732,14 +3856,12 @@ function SuperAdminServicesDirectoryManager() {
 
   b.useEffect(() => {
     const handleUpdate = ev => {
-      if (ev?.detail?.categories && ev?.detail?.providers) {
-        setDirectory(ev.detail);
-      }
+      if (ev?.detail?.categories && ev?.detail?.providers) setDirectory(ev.detail);
     };
     window.addEventListener("srinoos_services_updated", handleUpdate);
-    window.SrinoosServicesHelper.fetchLatestFromCloud();
+    syncAllFromCloud(!1);
     return () => window.removeEventListener("srinoos_services_updated", handleUpdate);
-  }, []);
+  }, [syncAllFromCloud]);
 
   const buildingsForFilterOwner = b.useMemo(() => {
     if (selectedOwnerFilter === "ALL" || selectedOwnerFilter === "UNASSIGNED") return buildings;
@@ -3755,7 +3877,9 @@ function SuperAdminServicesDirectoryManager() {
     setEditingSupplier(null);
     const defaultOwner = presetOwnerId || (selectedOwnerFilter !== "ALL" && selectedOwnerFilter !== "UNASSIGNED" ? selectedOwnerFilter : (owners[0]?.id || ""));
     const ownerBlds = buildings.filter(bl => bl.ownerId === defaultOwner);
-    const defaultBld = presetBuildingId || (selectedBuildingFilter !== "ALL" && ownerBlds.some(x => x.id === selectedBuildingFilter) ? selectedBuildingFilter : (ownerBlds[0]?.id || ""));
+    const defaultBld = presetBuildingId !== undefined && presetBuildingId !== null
+      ? presetBuildingId
+      : (selectedBuildingFilter !== "ALL" && ownerBlds.some(x => x.id === selectedBuildingFilter) ? selectedBuildingFilter : (ownerBlds[0]?.id || ""));
     setSupOwnerId(defaultOwner);
     setSupBuildingId(defaultBld);
     setSupName("");
@@ -3770,7 +3894,6 @@ function SuperAdminServicesDirectoryManager() {
     setSupServiceLocation("");
     setSupDailyEssentials("");
     setSupPricing("");
-    setSupLogoUrl("");
     setSupActive(!0);
     setSupNotes("");
     setIsSupplierModalOpen(!0);
@@ -3778,8 +3901,11 @@ function SuperAdminServicesDirectoryManager() {
 
   const openEditSupplier = prov => {
     setEditingSupplier(prov);
-    setSupOwnerId(prov.ownerId || "");
-    setSupBuildingId(prov.buildingId || "");
+    const fallbackOwner = prov.ownerId || (selectedOwnerFilter !== "ALL" && selectedOwnerFilter !== "UNASSIGNED" ? selectedOwnerFilter : (owners[0]?.id || ""));
+    const ownerBlds = buildings.filter(bl => bl.ownerId === fallbackOwner);
+    const fallbackBld = prov.buildingId || (prov.ownerId ? "" : (ownerBlds[0]?.id || ""));
+    setSupOwnerId(fallbackOwner);
+    setSupBuildingId(fallbackBld);
     setSupName(prov.name || "");
     setSupContactPerson(prov.contactPerson || "");
     setSupCategoryId(prov.categoryId || directory.categories[0]?.id || "cat-repair");
@@ -3791,7 +3917,6 @@ function SuperAdminServicesDirectoryManager() {
     setSupServiceLocation(prov.serviceLocation || prov.city || "");
     setSupDailyEssentials(prov.dailyEssentialsDetails || prov.servicesOffered || "");
     setSupPricing(prov.pricing || "");
-    setSupLogoUrl(prov.logoUrl || "");
     setSupActive(prov.active !== !1);
     setSupNotes(prov.notes || "");
     setIsSupplierModalOpen(!0);
@@ -3799,9 +3924,11 @@ function SuperAdminServicesDirectoryManager() {
 
   const openCloneSupplier = prov => {
     setEditingSupplier(null);
-    const fallbackOwner = prov.ownerId || owners[0]?.id || "";
+    const fallbackOwner = (selectedOwnerFilter !== "ALL" && selectedOwnerFilter !== "UNASSIGNED") ? selectedOwnerFilter : (prov.ownerId || owners[0]?.id || "");
+    const ownerBlds = buildings.filter(bl => bl.ownerId === fallbackOwner);
+    const differentBld = ownerBlds.find(bl => bl.id !== prov.buildingId)?.id || ownerBlds[0]?.id || "";
     setSupOwnerId(fallbackOwner);
-    setSupBuildingId("");
+    setSupBuildingId(differentBld);
     setSupName(prov.name || "");
     setSupContactPerson(prov.contactPerson || "");
     setSupCategoryId(prov.categoryId || directory.categories[0]?.id || "cat-repair");
@@ -3813,11 +3940,10 @@ function SuperAdminServicesDirectoryManager() {
     setSupServiceLocation(prov.serviceLocation || prov.city || "");
     setSupDailyEssentials(prov.dailyEssentialsDetails || prov.servicesOffered || "");
     setSupPricing(prov.pricing || "");
-    setSupLogoUrl(prov.logoUrl || "");
     setSupActive(!0);
     setSupNotes(prov.notes || "");
     setIsSupplierModalOpen(!0);
-    z.success("Template loaded — choose the target PG Owner, Building, Address & Phone to save a separate allocation.");
+    z.success("Loaded service template — choose PG Owner, Building, Address & Phone to save a separate allocation.");
   };
 
   const handleSaveSupplier = async ev => {
@@ -3834,17 +3960,14 @@ function SuperAdminServicesDirectoryManager() {
       z.error("Please enter a valid Mobile Number.");
       return;
     }
-    if (!supAddress.trim()) {
-      z.error("Please enter Service Address.");
-      return;
-    }
 
     const catObj = directory.categories.find(c => c.id === supCategoryId);
     const catNameStr = catObj ? catObj.name : "General Services";
     const ownerObj = owners.find(o => o.id === supOwnerId);
-    const bldObj = buildings.find(bl => bl.id === supBuildingId);
+    const bldObj = buildings.find(bl => bl.id === supBuildingId && (!bl.ownerId || bl.ownerId === supOwnerId));
     const scope = bldObj ? "BUILDING" : "OWNER";
-    const locVal = supServiceLocation.trim() || bldObj?.city || "Local Area";
+    const locVal = supServiceLocation.trim() || bldObj?.city || "Nearby PG Area";
+    const addrVal = supAddress.trim() || locVal;
     const detailsVal = supDailyEssentials.trim() || "Daily essentials & nearby PG support services.";
 
     const updatedProvider = {
@@ -3862,13 +3985,12 @@ function SuperAdminServicesDirectoryManager() {
       phone: supPhone.trim(),
       whatsapp: (supWhatsapp.trim() && supWhatsapp.trim() !== "+91") ? supWhatsapp.trim() : supPhone.trim(),
       email: supEmail.trim(),
-      address: supAddress.trim(),
+      address: addrVal,
       serviceLocation: locVal,
       city: locVal,
       dailyEssentialsDetails: detailsVal,
       servicesOffered: detailsVal,
       pricing: supPricing.trim() || "Standard local rates",
-      logoUrl: supLogoUrl.trim() || "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=256&h=256&q=80",
       rating: editingSupplier ? (editingSupplier.rating || 4.8) : 4.8,
       active: supActive,
       notes: supNotes.trim() || "Allocated by Super Admin",
@@ -3879,36 +4001,56 @@ function SuperAdminServicesDirectoryManager() {
       ? directory.providers.map(p => p.id === editingSupplier.id ? updatedProvider : p)
       : [updatedProvider, ...directory.providers];
 
-    const tId = z.loading("Saving & syncing service allocation to PG Owner and Tenant panels...");
+    const affectedOwners = [supOwnerId];
+    if (editingSupplier?.ownerId && editingSupplier.ownerId !== supOwnerId) {
+      affectedOwners.push(editingSupplier.ownerId);
+    }
+
+    const tId = z.loading("Saving allocation permanently to Supabase...");
     setIsSyncing(!0);
-    await window.saveServicesDirectory(directory.categories, newProviders);
-    setDirectory({ categories: directory.categories, providers: newProviders });
-    setIsSyncing(!1);
-    setIsSupplierModalOpen(!1);
-    z.dismiss(tId);
-    z.success(
-      editingSupplier
-        ? ("Updated " + updatedProvider.name + " for " + (bldObj ? bldObj.name : ownerObj?.name || "PG Owner") + "!")
-        : ("Allocated " + updatedProvider.name + " to " + (bldObj ? (ownerObj?.name + " • " + bldObj.name) : (ownerObj?.name || "PG Owner")) + "!")
-    );
+    try {
+      await window.saveServicesDirectory(directory.categories, newProviders, affectedOwners);
+      setDirectory({ categories: directory.categories, providers: newProviders });
+      setIsSupplierModalOpen(!1);
+      z.dismiss(tId);
+      z.success(
+        editingSupplier
+          ? ("Saved changes to '" + updatedProvider.name + "' for " + (bldObj ? (ownerObj?.name + " • " + bldObj.name) : (ownerObj?.name || "PG Owner")) + "!")
+          : ("Allocated '" + updatedProvider.name + "' to " + (bldObj ? (ownerObj?.name + " • " + bldObj.name) : (ownerObj?.name || "PG Owner")) + "!")
+      );
+    } catch (err) {
+      z.dismiss(tId);
+      z.error("Database save failed: " + (err?.message || "Please try again."));
+    } finally {
+      setIsSyncing(!1);
+    }
   };
 
   const handleDeleteSupplier = async prov => {
     if (!window.confirm("Delete '" + prov.name + "' permanently from " + (prov.buildingName || prov.ownerName || "directory") + "?")) return;
     const newProviders = directory.providers.filter(p => p.id !== prov.id);
-    const tId = z.loading("Removing service listing from database...");
-    await window.saveServicesDirectory(directory.categories, newProviders);
-    setDirectory({ categories: directory.categories, providers: newProviders });
-    z.dismiss(tId);
-    z.success("Deleted '" + prov.name + "'.");
+    const tId = z.loading("Deleting service allocation from Supabase...");
+    try {
+      await window.saveServicesDirectory(directory.categories, newProviders, prov.ownerId ? [prov.ownerId] : []);
+      setDirectory({ categories: directory.categories, providers: newProviders });
+      z.dismiss(tId);
+      z.success("Deleted '" + prov.name + "' permanently.");
+    } catch (err) {
+      z.dismiss(tId);
+      z.error("Delete failed: " + (err?.message || "Database error"));
+    }
   };
 
   const handleToggleActive = async prov => {
-    const updated = !prov.active;
+    const updated = prov.active === !1;
     const newProviders = directory.providers.map(p => p.id === prov.id ? { ...p, active: updated, updatedAt: new Date().toISOString() } : p);
-    setDirectory({ categories: directory.categories, providers: newProviders });
-    await window.saveServicesDirectory(directory.categories, newProviders);
-    z.success(prov.name + " is now " + (updated ? "ACTIVE" : "INACTIVE"));
+    try {
+      await window.saveServicesDirectory(directory.categories, newProviders, prov.ownerId ? [prov.ownerId] : []);
+      setDirectory({ categories: directory.categories, providers: newProviders });
+      z.success(prov.name + " is now " + (updated ? "ACTIVE" : "PAUSED"));
+    } catch (err) {
+      z.error("Update failed: " + (err?.message || "Database error"));
+    }
   };
 
   const openAddCategory = () => {
@@ -3947,22 +4089,32 @@ function SuperAdminServicesDirectoryManager() {
       ? directory.categories.map(c => c.id === editingCategory.id ? newCategory : c)
       : [...directory.categories, newCategory];
 
-    const tId = z.loading("Saving category to database...");
-    await window.saveServicesDirectory(newCategories, directory.providers);
-    setDirectory({ categories: newCategories, providers: directory.providers });
-    setIsCategoryModalOpen(!1);
-    z.dismiss(tId);
-    z.success(editingCategory ? "Category updated!" : "New custom category created!");
+    const tId = z.loading("Saving category to Supabase...");
+    try {
+      await window.saveServicesDirectory(newCategories, directory.providers);
+      setDirectory({ categories: newCategories, providers: directory.providers });
+      setIsCategoryModalOpen(!1);
+      z.dismiss(tId);
+      z.success(editingCategory ? "Category updated!" : "New custom category created!");
+    } catch (err) {
+      z.dismiss(tId);
+      z.error("Failed to save category: " + (err?.message || "Database error"));
+    }
   };
 
   const handleDeleteCategory = async cat => {
-    if (!window.confirm("Delete category '" + cat.name + "'? Existing services in this category will remain preserved under General Services.")) return;
+    if (!window.confirm("Delete category '" + cat.name + "'? Existing services will be preserved.")) return;
     const newCategories = directory.categories.filter(c => c.id !== cat.id);
     const tId = z.loading("Removing category...");
-    await window.saveServicesDirectory(newCategories, directory.providers);
-    setDirectory({ categories: newCategories, providers: directory.providers });
-    z.dismiss(tId);
-    z.success("Category removed.");
+    try {
+      await window.saveServicesDirectory(newCategories, directory.providers);
+      setDirectory({ categories: newCategories, providers: directory.providers });
+      z.dismiss(tId);
+      z.success("Category removed.");
+    } catch (err) {
+      z.dismiss(tId);
+      z.error("Delete failed: " + (err?.message || "Database error"));
+    }
   };
 
   const filteredProviders = directory.providers.filter(p => {
@@ -4010,34 +4162,29 @@ function SuperAdminServicesDirectoryManager() {
                 children: [
                   a.jsx("span", { className: "p-2 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 rounded-xl text-xl", children: "🛍️" }),
                   a.jsx("h2", { className: "text-2xl font-black tracking-tight text-slate-900 dark:text-white", children: "Services & Daily Essentials Allocation Hub" }),
-                  a.jsx("span", { className: "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800", children: "Per-Owner & Per-Building Isolated" })
+                  a.jsx("span", { className: "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800", children: "Super Admin Exclusive Control" })
                 ]
               }),
               a.jsx("p", {
                 className: "text-xs text-slate-500 dark:text-slate-400 font-semibold max-w-2xl",
-                children: "Allocate nearby service providers and daily essentials independently for each PG Owner and each building. PG Owners and Tenants strictly see only the services allocated to their respective building, synced live."
+                children: "Allocate nearby service providers and daily essentials separately for each PG Owner and each building. Saved permanently in Supabase per Owner ID & Building ID — PG Owners and Tenants see only their assigned building's services in read-only mode."
               })
             ]
           }),
           a.jsxs("div", {
             className: "flex flex-wrap items-center gap-2.5 shrink-0",
             children: [
-              a.jsxs("button", {
+              a.jsx("button", {
                 type: "button",
-                onClick: async () => {
-                  setIsSyncing(!0);
-                  await window.SrinoosServicesHelper.fetchLatestFromCloud();
-                  setIsSyncing(!1);
-                  z.success("Synced latest services from cloud.");
-                },
+                onClick: () => syncAllFromCloud(!0),
                 className: "px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer transition-all",
-                children: [isSyncing ? "Syncing..." : "🔄 Sync Cloud"]
+                children: isSyncing ? "Syncing..." : "🔄 Sync Supabase"
               }),
               a.jsx("button", {
                 type: "button",
                 onClick: openAddCategory,
                 className: "px-4 py-2.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-xl text-xs font-black cursor-pointer transition-all",
-                children: "+ Manage Category"
+                children: "+ Add Category"
               }),
               a.jsx("button", {
                 type: "button",
@@ -4057,17 +4204,17 @@ function SuperAdminServicesDirectoryManager() {
           a.jsxs("div", {
             className: "bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm",
             children: [
-              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "Building / Owner Allocated" }),
+              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "Allocated to PG Buildings" }),
               a.jsx("p", { className: "text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1", children: allocatedCount }),
-              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Strictly scoped to PG buildings" })
+              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Live in PG Owner & Tenant hubs" })
             ]
           }),
           a.jsxs("div", {
             className: "bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm",
             children: [
-              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "PG Owners & Buildings" }),
+              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "PG Owners / Buildings" }),
               a.jsxs("p", { className: "text-2xl font-black text-slate-900 dark:text-white mt-1", children: [owners.length, " / ", buildings.length] }),
-              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Independent service rosters" })
+              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Loaded directly from Supabase" })
             ]
           }),
           a.jsxs("div", {
@@ -4081,9 +4228,9 @@ function SuperAdminServicesDirectoryManager() {
           a.jsxs("div", {
             className: "bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm",
             children: [
-              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "Legacy / Unassigned" }),
+              a.jsx("p", { className: "text-[10px] font-black uppercase tracking-wider text-slate-400", children: "Unassigned Templates" }),
               a.jsx("p", { className: "text-2xl font-black text-amber-600 dark:text-amber-400 mt-1", children: legacyCount }),
-              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Preserved templates ready to assign" })
+              a.jsx("p", { className: "text-[11px] text-slate-500 mt-0.5", children: "Click Allocate on any template" })
             ]
           })
         ]
@@ -4099,7 +4246,7 @@ function SuperAdminServicesDirectoryManager() {
               a.jsxs("div", {
                 children: [
                   a.jsx("h3", { className: "text-sm font-black text-slate-900 dark:text-white", children: "🏢 PG Owner & Building Allocation Selector" }),
-                  a.jsx("p", { className: "text-[11px] text-slate-500", children: "Click any building pill to view or allocate services specifically for that building." })
+                  a.jsx("p", { className: "text-[11px] text-slate-500", children: "Select any PG Owner or Building pill to manage its isolated services, or click '+' to add directly." })
                 ]
               }),
               a.jsxs("div", {
@@ -4121,93 +4268,94 @@ function SuperAdminServicesDirectoryManager() {
               })
             ]
           }),
-          a.jsx("div", {
-            className: "grid grid-cols-1 md:grid-cols-2 gap-3",
-            children: owners.map(owner => {
-              const ownerBlds = buildings.filter(bl => bl.ownerId === owner.id);
-              const ownerTotal = directory.providers.filter(p => p.ownerId === owner.id).length;
-              const isOwnerSelected = selectedOwnerFilter === owner.id && selectedBuildingFilter === "ALL";
-              return a.jsxs("div", {
-                key: owner.id,
-                className: "p-4 rounded-2xl border transition-all " + (selectedOwnerFilter === owner.id ? "border-indigo-400 dark:border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20" : "border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40"),
-                children: [
-                  a.jsxs("div", {
-                    className: "flex items-center justify-between gap-2 mb-3",
+          owners.length === 0
+            ? a.jsx("p", { className: "text-xs text-slate-500 italic py-2", children: "Loading PG Owners and Buildings from Supabase..." })
+            : a.jsx("div", {
+                className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+                children: owners.map(owner => {
+                  const ownerBlds = buildings.filter(bl => bl.ownerId === owner.id);
+                  const ownerTotal = directory.providers.filter(p => p.ownerId === owner.id).length;
+                  const isOwnerSelected = selectedOwnerFilter === owner.id && selectedBuildingFilter === "ALL";
+                  return a.jsxs("div", {
+                    className: "p-4 rounded-2xl border transition-all " + (selectedOwnerFilter === owner.id ? "border-indigo-400 dark:border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20" : "border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40"),
                     children: [
-                      a.jsxs("button", {
-                        type: "button",
-                        onClick: () => { setSelectedOwnerFilter(owner.id); setSelectedBuildingFilter("ALL"); },
-                        className: "text-left cursor-pointer bg-transparent border-none p-0",
+                      a.jsxs("div", {
+                        className: "flex items-center justify-between gap-2 mb-3",
                         children: [
+                          a.jsx("button", {
+                            type: "button",
+                            onClick: () => { setSelectedOwnerFilter(owner.id); setSelectedBuildingFilter("ALL"); },
+                            className: "text-left cursor-pointer bg-transparent border-none p-0",
+                            children: a.jsxs("div", {
+                              className: "flex items-center gap-2",
+                              children: [
+                                a.jsx("span", { className: "w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black", children: (owner.name || "O").slice(0, 1).toUpperCase() }),
+                                a.jsxs("div", {
+                                  children: [
+                                    a.jsx("p", { className: "text-xs font-black text-slate-900 dark:text-white", children: owner.name }),
+                                    a.jsx("p", { className: "text-[10px] text-slate-500", children: owner.email || owner.id })
+                                  ]
+                                })
+                              ]
+                            })
+                          }),
                           a.jsxs("div", {
-                            className: "flex items-center gap-2",
+                            className: "flex items-center gap-1.5",
                             children: [
-                              a.jsx("span", { className: "w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black", children: (owner.name || "O").slice(0, 1).toUpperCase() }),
-                              a.jsxs("div", {
-                                children: [
-                                  a.jsx("p", { className: "text-xs font-black text-slate-900 dark:text-white", children: owner.name }),
-                                  a.jsx("p", { className: "text-[10px] text-slate-500", children: owner.email || owner.id })
-                                ]
+                              a.jsx("span", {
+                                className: "px-2 py-0.5 rounded-full text-[10px] font-black " + (isOwnerSelected ? "bg-indigo-600 text-white" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"),
+                                children: ownerTotal + " allocated"
+                              }),
+                              a.jsx("button", {
+                                type: "button",
+                                onClick: () => openAddSupplier(owner.id, ownerBlds[0]?.id || ""),
+                                className: "px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black cursor-pointer",
+                                children: "+ Add"
                               })
                             ]
                           })
                         ]
                       }),
-                      a.jsxs("div", {
-                        className: "flex items-center gap-1.5",
-                        children: [
-                          a.jsx("span", {
-                            className: "px-2 py-0.5 rounded-full text-[10px] font-black " + (isOwnerSelected ? "bg-indigo-600 text-white" : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"),
-                            children: ownerTotal + " services"
-                          }),
-                          a.jsx("button", {
-                            type: "button",
-                            onClick: () => openAddSupplier(owner.id, ownerBlds[0]?.id || ""),
-                            className: "px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black cursor-pointer",
-                            children: "+ Add"
-                          })
-                        ]
+                      a.jsx("div", {
+                        className: "flex flex-wrap gap-2",
+                        children: ownerBlds.length === 0
+                          ? a.jsx("span", { className: "text-[11px] text-slate-400 italic", children: "No buildings registered yet" })
+                          : ownerBlds.map(bld => {
+                              const bCount = directory.providers.filter(p =>
+                                p.ownerId === owner.id && (
+                                  window.SrinoosServicesHelper.getProviderScope(p) === "OWNER" ||
+                                  window.SrinoosServicesHelper.matchesBuilding(p, bld.id, bld.name, buildings)
+                                )
+                              ).length;
+                              const isBldActive = selectedOwnerFilter === owner.id && selectedBuildingFilter === bld.id;
+                              return a.jsxs("div", {
+                                className: "inline-flex items-center rounded-xl border overflow-hidden " + (isBldActive ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"),
+                                children: [
+                                  a.jsxs("button", {
+                                    type: "button",
+                                    onClick: () => { setSelectedOwnerFilter(owner.id); setSelectedBuildingFilter(bld.id); },
+                                    className: "px-3 py-1.5 text-xs font-bold cursor-pointer bg-transparent border-none flex items-center gap-1.5 " + (isBldActive ? "text-white" : "text-slate-800 dark:text-slate-200"),
+                                    children: [
+                                      a.jsx("span", { children: "🏢" }),
+                                      a.jsx("span", { children: bld.name }),
+                                      a.jsx("span", { className: "px-1.5 py-0.5 rounded-md text-[10px] font-black " + (isBldActive ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"), children: bCount })
+                                    ]
+                                  }),
+                                  a.jsx("button", {
+                                    type: "button",
+                                    title: "Add service for " + bld.name,
+                                    onClick: () => openAddSupplier(owner.id, bld.id),
+                                    className: "px-2 py-1.5 text-[11px] font-black cursor-pointer border-l " + (isBldActive ? "border-white/20 bg-indigo-700 text-white" : "border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400"),
+                                    children: "+"
+                                  })
+                                ]
+                              }, bld.id);
+                            })
                       })
                     ]
-                  }),
-                  a.jsx("div", {
-                    className: "flex flex-wrap gap-2",
-                    children: ownerBlds.length === 0
-                      ? a.jsx("span", { className: "text-[11px] text-slate-400 italic", children: "No buildings registered yet" })
-                      : ownerBlds.map(bld => {
-                          const bCount = directory.providers.filter(p =>
-                            p.ownerId === owner.id && window.SrinoosServicesHelper.matchesBuilding(p, bld.id, bld.name, buildings)
-                          ).length;
-                          const isBldActive = selectedOwnerFilter === owner.id && selectedBuildingFilter === bld.id;
-                          return a.jsxs("div", {
-                            key: bld.id,
-                            className: "inline-flex items-center rounded-xl border overflow-hidden " + (isBldActive ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"),
-                            children: [
-                              a.jsxs("button", {
-                                type: "button",
-                                onClick: () => { setSelectedOwnerFilter(owner.id); setSelectedBuildingFilter(bld.id); },
-                                className: "px-3 py-1.5 text-xs font-bold cursor-pointer bg-transparent border-none flex items-center gap-1.5 " + (isBldActive ? "text-white" : "text-slate-800 dark:text-slate-200"),
-                                children: [
-                                  a.jsx("span", { children: "🏢" }),
-                                  a.jsx("span", { children: bld.name }),
-                                  a.jsx("span", { className: "px-1.5 py-0.5 rounded-md text-[10px] font-black " + (isBldActive ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"), children: bCount })
-                                ]
-                              }),
-                              a.jsx("button", {
-                                type: "button",
-                                title: "Add service for " + bld.name,
-                                onClick: () => openAddSupplier(owner.id, bld.id),
-                                className: "px-2 py-1.5 text-[11px] font-black cursor-pointer border-l " + (isBldActive ? "border-white/20 bg-indigo-700 text-white" : "border-slate-200 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400"),
-                                children: "+"
-                              })
-                            ]
-                          });
-                        })
-                  })
-                ]
-              });
-            })
-          })
+                  }, owner.id);
+                })
+              })
         ]
       }),
 
@@ -4216,17 +4364,15 @@ function SuperAdminServicesDirectoryManager() {
         className: "flex items-center gap-2 overflow-x-auto pb-1",
         children: [
           a.jsxs("button", {
-            key: "ALL",
             type: "button",
             onClick: () => setSelectedCat("ALL"),
             className: "px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer border transition-all " + (selectedCat === "ALL" ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white" : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800"),
             children: ["All Categories (", directory.providers.length, ")"]
-          }),
+          }, "ALL"),
           ...directory.categories.map(cat => {
             const isSel = selectedCat === cat.id;
             const cCount = directory.providers.filter(p => p.categoryId === cat.id).length;
             return a.jsxs("div", {
-              key: cat.id,
               className: "inline-flex items-center rounded-xl border whitespace-nowrap " + (isSel ? "bg-indigo-600 text-white border-indigo-600" : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800"),
               children: [
                 a.jsxs("button", {
@@ -4243,7 +4389,7 @@ function SuperAdminServicesDirectoryManager() {
                   children: "✏️"
                 })
               ]
-            });
+            }, cat.id);
           })
         ]
       }),
@@ -4270,9 +4416,9 @@ function SuperAdminServicesDirectoryManager() {
             onChange: e => { setSelectedOwnerFilter(e.target.value); setSelectedBuildingFilter("ALL"); },
             className: "px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold outline-none focus:border-indigo-500",
             children: [
-              a.jsx("option", { value: "ALL", children: "👤 All PG Owners" }),
-              a.jsx("option", { value: "UNASSIGNED", children: "📦 Unassigned / Legacy Templates" }),
-              ...owners.map(o => a.jsx("option", { key: o.id, value: o.id, children: "👤 " + o.name }, o.id))
+              a.jsx("option", { value: "ALL", children: "👤 All PG Owners" }, "ALL"),
+              a.jsx("option", { value: "UNASSIGNED", children: "📦 Unassigned Templates" }, "UNASSIGNED"),
+              ...owners.map(o => a.jsx("option", { value: o.id, children: "👤 " + o.name }, o.id))
             ]
           }),
           a.jsxs("select", {
@@ -4280,8 +4426,8 @@ function SuperAdminServicesDirectoryManager() {
             onChange: e => setSelectedBuildingFilter(e.target.value),
             className: "px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold outline-none focus:border-indigo-500",
             children: [
-              a.jsx("option", { value: "ALL", children: "🏢 All Buildings" }),
-              ...buildingsForFilterOwner.map(bl => a.jsx("option", { key: bl.id, value: bl.id, children: "🏢 " + bl.name + (selectedOwnerFilter === "ALL" && bl.ownerName ? " (" + bl.ownerName + ")" : "") }, bl.id))
+              a.jsx("option", { value: "ALL", children: "🏢 All Buildings" }, "ALL"),
+              ...buildingsForFilterOwner.map(bl => a.jsx("option", { value: bl.id, children: "🏢 " + bl.name + (selectedOwnerFilter === "ALL" && bl.ownerName ? " (" + bl.ownerName + ")" : "") }, bl.id))
             ]
           }),
           a.jsxs("select", {
@@ -4289,9 +4435,9 @@ function SuperAdminServicesDirectoryManager() {
             onChange: e => setStatusFilter(e.target.value),
             className: "px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold outline-none focus:border-indigo-500",
             children: [
-              a.jsx("option", { value: "ALL", children: "Status: All" }),
-              a.jsx("option", { value: "ACTIVE", children: "Active Only" }),
-              a.jsx("option", { value: "INACTIVE", children: "Inactive Only" })
+              a.jsx("option", { value: "ALL", children: "Status: All" }, "ALL"),
+              a.jsx("option", { value: "ACTIVE", children: "Active Only" }, "ACTIVE"),
+              a.jsx("option", { value: "INACTIVE", children: "Inactive Only" }, "INACTIVE")
             ]
           })
         ]
@@ -4323,7 +4469,6 @@ function SuperAdminServicesDirectoryManager() {
               const bldLabel = prov.buildingName || bldObj?.name || "";
               const waClean = String(prov.whatsapp || prov.phone || "").replace(/[^0-9]/g, "");
               return a.jsxs("div", {
-                key: prov.id,
                 className: "bg-white dark:bg-slate-900 rounded-3xl border p-5 shadow-sm flex flex-col justify-between gap-4 transition-all hover:shadow-md " + (prov.active === !1 ? "border-slate-200 dark:border-slate-800 opacity-65" : "border-slate-200 dark:border-slate-800"),
                 children: [
                   a.jsxs("div", {
@@ -4334,7 +4479,7 @@ function SuperAdminServicesDirectoryManager() {
                         className: "flex items-center justify-between gap-2 flex-wrap",
                         children: [
                           scope === "GLOBAL"
-                            ? a.jsx("span", { className: "px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-black", children: "📦 Unassigned Template (Click Edit to Allocate)" })
+                            ? a.jsx("span", { className: "px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-black", children: "📦 Unassigned Template" })
                             : a.jsxs("div", {
                                 className: "flex items-center gap-1.5 flex-wrap",
                                 children: [
@@ -4344,18 +4489,16 @@ function SuperAdminServicesDirectoryManager() {
                               }),
                           a.jsx("span", {
                             className: "px-2 py-0.5 rounded-full text-[10px] font-black " + (prov.active !== !1 ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" : "bg-rose-50 dark:bg-rose-950/40 text-rose-600"),
-                            children: prov.active !== !1 ? "● Active" : "○ Inactive"
+                            children: prov.active !== !1 ? "● Active" : "○ Paused"
                           })
                         ]
                       }),
-                      // Title & Category
                       a.jsxs("div", {
                         children: [
                           a.jsx("h4", { className: "text-base font-black text-slate-900 dark:text-white leading-snug", children: prov.name }),
                           a.jsxs("p", { className: "text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mt-0.5", children: [prov.categoryName || "Services", prov.subcategory && prov.subcategory !== prov.categoryName ? (" • " + prov.subcategory) : ""] })
                         ]
                       }),
-                      // Key Details
                       a.jsxs("div", {
                         className: "space-y-1.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950/60 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800",
                         children: [
@@ -4393,19 +4536,26 @@ function SuperAdminServicesDirectoryManager() {
                             target: "_blank",
                             rel: "noopener noreferrer",
                             className: "px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold no-underline",
-                            children: "💬 WhatsApp"
+                            children: "💬 WA"
                           })
                         ]
                       }),
                       a.jsxs("div", {
-                        className: "flex items-center gap-1.5",
+                        className: "flex items-center gap-1.5 flex-wrap",
                         children: [
-                          a.jsx("button", {
-                            type: "button",
-                            onClick: () => openEditSupplier(prov),
-                            className: "px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-black cursor-pointer",
-                            children: "✏️ Edit"
-                          }),
+                          scope === "GLOBAL"
+                            ? a.jsx("button", {
+                                type: "button",
+                                onClick: () => openEditSupplier(prov),
+                                className: "px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black cursor-pointer",
+                                children: "📌 Allocate"
+                              })
+                            : a.jsx("button", {
+                                type: "button",
+                                onClick: () => openEditSupplier(prov),
+                                className: "px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-black cursor-pointer",
+                                children: "✏️ Edit"
+                              }),
                           a.jsx("button", {
                             type: "button",
                             title: "Copy to another PG Owner / Building",
@@ -4430,7 +4580,7 @@ function SuperAdminServicesDirectoryManager() {
                     ]
                   })
                 ]
-              });
+              }, prov.id);
             })
           }),
 
@@ -4445,8 +4595,8 @@ function SuperAdminServicesDirectoryManager() {
               children: [
                 a.jsxs("div", {
                   children: [
-                    a.jsx("h3", { className: "text-base font-black text-slate-900 dark:text-white", children: editingSupplier ? "Edit Service & Building Allocation" : "Allocate New Service / Daily Essential" }),
-                    a.jsx("p", { className: "text-[11px] text-slate-500", children: "Assign independently to a specific PG Owner and Building. Updates appear immediately in Owner Hub & Tenant Panel." })
+                    a.jsx("h3", { className: "text-base font-black text-slate-900 dark:text-white", children: editingSupplier ? "Edit Service & Building Allocation" : "Allocate Service / Daily Essential" }),
+                    a.jsx("p", { className: "text-[11px] text-slate-500", children: "Linked permanently in Supabase to the selected PG Owner ID & Building ID." })
                   ]
                 }),
                 a.jsx("button", {
@@ -4479,8 +4629,8 @@ function SuperAdminServicesDirectoryManager() {
                           },
                           className: "w-full px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-xs font-bold outline-none",
                           children: [
-                            a.jsx("option", { value: "", children: "-- Select PG Owner --" }),
-                            ...owners.map(o => a.jsx("option", { key: o.id, value: o.id, children: o.name + (o.email ? " (" + o.email + ")" : "") }, o.id))
+                            a.jsx("option", { value: "", children: "-- Select PG Owner --" }, "none"),
+                            ...owners.map(o => a.jsx("option", { value: o.id, children: o.name + (o.email ? " (" + o.email + ")" : "") }, o.id))
                           ]
                         })
                       ]
@@ -4493,8 +4643,8 @@ function SuperAdminServicesDirectoryManager() {
                           onChange: e => setSupBuildingId(e.target.value),
                           className: "w-full px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-slate-900 text-xs font-bold outline-none",
                           children: [
-                            a.jsx("option", { value: "", children: "All Buildings of this PG Owner" }),
-                            ...buildingsForFormOwner.map(bl => a.jsx("option", { key: bl.id, value: bl.id, children: "🏢 " + bl.name }, bl.id))
+                            a.jsx("option", { value: "", children: "All Buildings of this PG Owner" }, "all-owner"),
+                            ...buildingsForFormOwner.map(bl => a.jsx("option", { value: bl.id, children: "🏢 " + bl.name }, bl.id))
                           ]
                         })
                       ]
@@ -4526,7 +4676,7 @@ function SuperAdminServicesDirectoryManager() {
                           value: supCategoryId,
                           onChange: e => setSupCategoryId(e.target.value),
                           className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold outline-none",
-                          children: directory.categories.map(c => a.jsx("option", { key: c.id, value: c.id, children: c.icon + " " + c.name }, c.id))
+                          children: directory.categories.map(c => a.jsx("option", { value: c.id, children: c.icon + " " + c.name }, c.id))
                         })
                       ]
                     })
@@ -4539,7 +4689,7 @@ function SuperAdminServicesDirectoryManager() {
                   children: [
                     a.jsxs("div", {
                       children: [
-                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Contact Person *" }),
+                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Contact Person" }),
                         a.jsx("input", {
                           type: "text",
                           value: supContactPerson,
@@ -4556,7 +4706,7 @@ function SuperAdminServicesDirectoryManager() {
                           type: "text",
                           value: supSubcategory,
                           onChange: e => setSupSubcategory(e.target.value),
-                          placeholder: "e.g. Drinking Water, Groceries, Plumber, Laundry",
+                          placeholder: "e.g. Drinking Water, Groceries, Plumber",
                           className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold outline-none"
                         })
                       ]
@@ -4564,7 +4714,7 @@ function SuperAdminServicesDirectoryManager() {
                   ]
                 }),
 
-                // Row 3: Mobile Number & WhatsApp Number
+                // Row 3: Mobile & WhatsApp
                 a.jsxs("div", {
                   className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
                   children: [
@@ -4602,7 +4752,7 @@ function SuperAdminServicesDirectoryManager() {
                   children: [
                     a.jsxs("div", {
                       children: [
-                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Service Location (Area / Landmark) *" }),
+                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Service Location (Area / Landmark)" }),
                         a.jsx("input", {
                           type: "text",
                           value: supServiceLocation,
@@ -4614,12 +4764,12 @@ function SuperAdminServicesDirectoryManager() {
                     }),
                     a.jsxs("div", {
                       children: [
-                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Pricing / Delivery Timings (Optional)" }),
+                        a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Pricing / Delivery Timings" }),
                         a.jsx("input", {
                           type: "text",
                           value: supPricing,
                           onChange: e => setSupPricing(e.target.value),
-                          placeholder: "e.g. ₹40/Water Can • 6 AM - 10 PM",
+                          placeholder: "e.g. ₹40/Can • 6 AM - 10 PM",
                           className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold outline-none"
                         })
                       ]
@@ -4630,13 +4780,12 @@ function SuperAdminServicesDirectoryManager() {
                 // Row 5: Service Address
                 a.jsxs("div", {
                   children: [
-                    a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Service Address *" }),
+                    a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Service Address" }),
                     a.jsx("textarea", {
                       rows: 2,
-                      required: !0,
                       value: supAddress,
                       onChange: e => setSupAddress(e.target.value),
-                      placeholder: "Full shop address, street name, building landmark & pincode...",
+                      placeholder: "Full shop address, street name, landmark & pincode...",
                       className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold outline-none"
                     })
                   ]
@@ -4645,18 +4794,17 @@ function SuperAdminServicesDirectoryManager() {
                 // Row 6: Daily Essentials Details
                 a.jsxs("div", {
                   children: [
-                    a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Daily Essentials Details *" }),
+                    a.jsx("label", { className: "block text-[11px] font-black text-slate-700 dark:text-slate-300 mb-1", children: "Daily Essentials Details" }),
                     a.jsx("textarea", {
                       rows: 3,
                       value: supDailyEssentials,
                       onChange: e => setSupDailyEssentials(e.target.value),
-                      placeholder: "List all daily essentials or services available (e.g. 20L Mineral Water Cans, Fresh Milk, Groceries, Vegetables, Medical Supplies, Gas Refill, Laundry Pickup, Electrician)...",
+                      placeholder: "20L Mineral Water Cans, Fresh Milk, Groceries, Vegetables, Gas Refill, Laundry Pickup, Electrician...",
                       className: "w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold outline-none"
                     })
                   ]
                 }),
 
-                // Active Toggle
                 a.jsxs("label", {
                   className: "flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer",
                   children: [
@@ -4665,7 +4813,6 @@ function SuperAdminServicesDirectoryManager() {
                   ]
                 }),
 
-                // Footer Buttons
                 a.jsxs("div", {
                   className: "pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3",
                   children: [
@@ -4677,8 +4824,9 @@ function SuperAdminServicesDirectoryManager() {
                     }),
                     a.jsx("button", {
                       type: "submit",
-                      className: "px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-md cursor-pointer",
-                      children: editingSupplier ? "Save Allocation Changes" : "Save & Allocate Service"
+                      disabled: isSyncing,
+                      className: "px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-md cursor-pointer disabled:opacity-60",
+                      children: isSyncing ? "Saving to Supabase..." : (editingSupplier ? "Save Allocation Changes" : "Save & Allocate Service")
                     })
                   ]
                 })
@@ -4762,7 +4910,7 @@ function SuperAdminServicesDirectoryManager() {
 
 // ==========================================
 // PG OWNER HUB & TENANT PANEL: BUILDING-SCOPED SERVICES & ESSENTIALS HUB
-// (Strictly Scoped to Allocated PG Owner & Building + Instant Live Sync)
+// (Strictly Read-Only • Isolated by PG Owner ID & Building ID • Live Supabase Sync)
 // ==========================================
 function ServicesDailyEssentialsHub(props) {
   const { tenantMode = !1, tenantOwnerId = "", tenantBuildingId = "", tenantBuildingName = "" } = props || {};
@@ -4775,15 +4923,22 @@ function ServicesDailyEssentialsHub(props) {
   const rawTenants = Ee(s => s.rawTenants);
   const impersonatedOwnerId = Ee(s => s.impersonatedOwnerId);
 
+  const [cloudBuildings, setCloudBuildings] = b.useState([]);
   const [directory, setDirectory] = b.useState(() => window.getServicesDirectory());
   const [selectedCat, setSelectedCat] = b.useState("ALL");
   const [searchQuery, setSearchQuery] = b.useState("");
   const [selectedProvider, setSelectedProvider] = b.useState(null);
+  const [localBuildingOverride, setLocalBuildingOverride] = b.useState("");
 
-  // Resolve current PG Owner + Building context cleanly
+  // Reset local building override whenever top-bar selectedBuilding changes
+  b.useEffect(() => {
+    setLocalBuildingOverride("");
+  }, [selectedBuilding]);
+
+  // Resolve current PG Owner ID & Building ID strictly
   const resolvedContext = b.useMemo(() => {
     const helper = window.SrinoosServicesHelper;
-    const { buildings: allKnownBuildings } = helper.getOwnersAndBuildings();
+    const { buildings: allKnownBuildings } = helper.getOwnersAndBuildings([], cloudBuildings);
     const norm = helper.normalizeKey;
 
     if (tenantMode || user?.role === "TENANT") {
@@ -4801,14 +4956,15 @@ function ServicesDailyEssentialsHub(props) {
         buildingId: matchedBld?.id || bId,
         buildingName: matchedBld?.name || bName || bId || "Your PG Building",
         showAllOwnerBuildings: !1,
+        ownerBuildings: [],
         allBuildings: allKnownBuildings
       };
     }
 
     // PG Owner or Manager
     const oid = impersonatedOwnerId || (user?.role === "OWNER" ? user.id : (user?.ownerId || Ee.getState().getActiveOwnerId?.() || ""));
-    const ownerBlds = allKnownBuildings.filter(bl => !oid || bl.ownerId === oid);
-    const activeSel = selectedBuilding || "";
+    const ownerBlds = allKnownBuildings.filter(bl => oid && bl.ownerId === oid);
+    const activeSel = localBuildingOverride || selectedBuilding || "";
     const isAll = !activeSel || norm(activeSel) === "all";
     const matchedBld = !isAll
       ? (ownerBlds.find(bl => norm(bl.id) === norm(activeSel) || norm(bl.name) === norm(activeSel)) ||
@@ -4820,9 +4976,10 @@ function ServicesDailyEssentialsHub(props) {
       buildingId: matchedBld?.id || (isAll ? "" : activeSel),
       buildingName: matchedBld?.name || (isAll ? "All My Buildings" : activeSel),
       showAllOwnerBuildings: isAll,
+      ownerBuildings: ownerBlds,
       allBuildings: allKnownBuildings
     };
-  }, [tenantMode, tenantOwnerId, tenantBuildingId, tenantBuildingName, user, selectedBuilding, allDbNotices, rawBuildings, buildings, tenants, rawTenants, impersonatedOwnerId]);
+  }, [tenantMode, tenantOwnerId, tenantBuildingId, tenantBuildingName, user, selectedBuilding, localBuildingOverride, allDbNotices, rawBuildings, buildings, tenants, rawTenants, impersonatedOwnerId, cloudBuildings]);
 
   // Keep synced with store notices
   b.useEffect(() => {
@@ -4830,39 +4987,42 @@ function ServicesDailyEssentialsHub(props) {
     if (fresh?.categories && fresh?.providers) setDirectory(fresh);
   }, [allDbNotices]);
 
-  // Listen to local events + Supabase Realtime for instant updates when Super Admin edits
+  // Directly hydrate this PG Owner's allocations + buildings from Supabase on mount & subscribe to Realtime
   b.useEffect(() => {
+    const oid = resolvedContext.ownerId;
     const handleUpdate = ev => {
-      if (ev?.detail?.categories && ev?.detail?.providers) {
-        setDirectory(ev.detail);
-      }
+      if (ev?.detail?.categories && ev?.detail?.providers) setDirectory(ev.detail);
     };
     window.addEventListener("srinoos_services_updated", handleUpdate);
-    window.SrinoosServicesHelper.fetchLatestFromCloud();
+
+    (async () => {
+      const [obRes, dirRes] = await Promise.all([
+        window.SrinoosServicesHelper.fetchCloudOwnersAndBuildings(oid || undefined),
+        window.SrinoosServicesHelper.fetchLatestFromCloud(oid || undefined)
+      ]);
+      if (obRes?.cloudBuildings) setCloudBuildings(obRes.cloudBuildings);
+      if (dirRes?.categories && dirRes?.providers) setDirectory(dirRes);
+    })();
 
     let channel = null;
     try {
-      channel = we.channel("srinoos-services-live-" + Math.random().toString(36).slice(2, 8))
-        .on("postgres_changes", { event: "*", schema: "public", table: "notices", filter: "id=eq.saas-services-directory-data" }, payload => {
-          const row = payload?.new;
-          if (row?.content) {
-            try {
-              const parsed = JSON.parse(row.content);
-              if (parsed?.categories && parsed?.providers) {
-                setDirectory(parsed);
-                localStorage.setItem("srinoos_services_directory", row.content);
-              }
-            } catch(_) {}
-          }
-        })
-        .subscribe();
+      const ch = we.channel("srinoos-services-live-" + (oid || "all") + "-" + Math.random().toString(36).slice(2, 7))
+        .on("postgres_changes", { event: "*", schema: "public", table: "notices", filter: "id=eq.saas-services-directory-data" }, () => {
+          window.SrinoosServicesHelper.fetchLatestFromCloud(oid || undefined).then(d => { if (d?.providers) setDirectory(d); });
+        });
+      if (oid) {
+        ch.on("postgres_changes", { event: "*", schema: "public", table: "notices", filter: "id=eq.saas-services-owner-" + oid }, () => {
+          window.SrinoosServicesHelper.fetchLatestFromCloud(oid).then(d => { if (d?.providers) setDirectory(d); });
+        });
+      }
+      channel = ch.subscribe();
     } catch(_) {}
 
     return () => {
       window.removeEventListener("srinoos_services_updated", handleUpdate);
       if (channel) { try { we.removeChannel(channel); } catch(_) {} }
     };
-  }, []);
+  }, [resolvedContext.ownerId]);
 
   const scopedProviders = b.useMemo(
     () => window.SrinoosServicesHelper.filterProvidersForContext(directory.providers, resolvedContext),
@@ -4903,8 +5063,8 @@ function ServicesDailyEssentialsHub(props) {
               a.jsx("p", {
                 className: "text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed",
                 children: tenantMode
-                  ? ("Verified nearby service providers, daily essential shops, water cans, groceries & contact numbers allocated specifically for " + resolvedContext.buildingName + ".")
-                  : ("Verified nearby service providers and daily essentials allocated by Super Admin exclusively for " + resolvedContext.buildingName + ".")
+                  ? ("Verified nearby service providers, water cans, groceries & daily essentials allocated specifically for " + resolvedContext.buildingName + ".")
+                  : ("Read-only directory of verified service providers and daily essentials allocated by Super Admin exclusively for " + resolvedContext.buildingName + ".")
               })
             ]
           }),
@@ -4918,6 +5078,28 @@ function ServicesDailyEssentialsHub(props) {
         ]
       }),
 
+      // PG Owner Own-Buildings Quick Filter Strip (Strictly Read-Only, Own Buildings Only)
+      !tenantMode && resolvedContext.ownerBuildings.length > 1 && a.jsxs("div", {
+        className: "flex items-center gap-2 flex-wrap",
+        children: [
+          a.jsx("button", {
+            type: "button",
+            onClick: () => setLocalBuildingOverride("ALL"),
+            className: "px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer border transition-all " + (resolvedContext.showAllOwnerBuildings ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800"),
+            children: "🏢 All My Buildings"
+          }, "ALL_MY_BLDS"),
+          ...resolvedContext.ownerBuildings.map(bl => {
+            const isActive = !resolvedContext.showAllOwnerBuildings && window.SrinoosServicesHelper.normalizeKey(resolvedContext.buildingId) === window.SrinoosServicesHelper.normalizeKey(bl.id);
+            return a.jsx("button", {
+              type: "button",
+              onClick: () => setLocalBuildingOverride(bl.id),
+              className: "px-3.5 py-1.5 rounded-xl text-xs font-black cursor-pointer border transition-all " + (isActive ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800"),
+              children: "🏢 " + bl.name
+            }, bl.id);
+          })
+        ]
+      }),
+
       // Category Cards
       a.jsx("div", {
         className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3",
@@ -4925,7 +5107,6 @@ function ServicesDailyEssentialsHub(props) {
           const isSelected = selectedCat === cat.id;
           const count = scopedProviders.filter(p => p.categoryId === cat.id).length;
           return a.jsxs("button", {
-            key: cat.id,
             type: "button",
             onClick: () => setSelectedCat(isSelected ? "ALL" : cat.id),
             className: "p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between space-y-2 " + (isSelected ? "bg-indigo-600 text-white border-indigo-600 shadow-md" : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-300"),
@@ -4942,7 +5123,7 @@ function ServicesDailyEssentialsHub(props) {
               }),
               a.jsx("h4", { className: "font-black text-xs leading-snug line-clamp-1", children: cat.name })
             ]
-          });
+          }, cat.id);
         })
       }),
 
@@ -4979,7 +5160,7 @@ function ServicesDailyEssentialsHub(props) {
             children: [
               a.jsx("div", { className: "text-3xl", children: "📍" }),
               a.jsxs("h3", { className: "text-sm font-black text-slate-900 dark:text-white", children: ["No services allocated to ", resolvedContext.buildingName, " yet"] }),
-              a.jsx("p", { className: "text-xs text-slate-500 max-w-md mx-auto", children: "Super Admin can allocate nearby service providers and daily essential shops specifically for this building from Super Admin Hub → Services & Essentials." })
+              a.jsx("p", { className: "text-xs text-slate-500 max-w-md mx-auto", children: "Super Admin can allocate nearby service providers and daily essential shops specifically for this building from Super Admin Console → Services & Daily Essentials." })
             ]
           })
         : a.jsx("div", {
@@ -4988,7 +5169,6 @@ function ServicesDailyEssentialsHub(props) {
               const waClean = String(prov.whatsapp || prov.phone || "").replace(/[^0-9]/g, "");
               const waText = encodeURIComponent("Hello " + (prov.contactPerson || prov.name) + ", contacting you from " + resolvedContext.buildingName + " (Srinoos PG) regarding " + (prov.name || "services") + ".");
               return a.jsxs("div", {
-                key: prov.id,
                 className: "bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4",
                 children: [
                   a.jsxs("div", {
@@ -5003,9 +5183,9 @@ function ServicesDailyEssentialsHub(props) {
                               a.jsx("h4", { className: "text-base font-black text-slate-900 dark:text-white leading-snug", children: prov.name })
                             ]
                           }),
-                          prov.buildingName && a.jsxs("span", {
+                          a.jsxs("span", {
                             className: "px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-black shrink-0",
-                            children: ["🏢 ", prov.buildingName]
+                            children: ["🏢 ", prov.buildingName || "All Owner Buildings"]
                           })
                         ]
                       }),
@@ -5051,11 +5231,11 @@ function ServicesDailyEssentialsHub(props) {
                     ]
                   })
                 ]
-              });
+              }, prov.id);
             })
           }),
 
-      // Detail Modal
+      // Detail Modal (Read-Only)
       selectedProvider && a.jsx("div", {
         className: "fixed inset-0 z-[99999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4",
         onClick: () => setSelectedProvider(null),
