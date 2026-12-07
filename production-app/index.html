@@ -6486,11 +6486,12 @@ window.SRINOOS_THEME_STUDIO = (() => {
     ],
     recentColors: ["#4f46e5", "#635bff", "#059669", "#0f172a", "#f8fafc", "#d97706"],
     assignments: {
-      scope: "GLOBAL", // GLOBAL | SUPER_ADMIN | ALL_OWNERS | SELECTED_OWNERS | TENANT_PANEL
+      scope: "SUPER_ADMIN", // GLOBAL | SUPER_ADMIN | PLATFORM_HOME | ALL_OWNERS | SELECTED_OWNERS | TENANT_PANEL
       selectedOwnerIds: [],
       overridesByOwner: {},
       tenantPanelTheme: null,
       superAdminTheme: null,
+      platformHomeTheme: null,
       history: []
     },
     branding: {
@@ -6612,6 +6613,41 @@ window.getGlobalThemeConfig = () => {
   return window.SRINOOS_THEME_PRESETS.find(t => t.id === "midnight-blue") || window.SRINOOS_THEME_PRESETS[0];
 };
 
+window.getPlatformHomeDefaultTheme = () => ({
+  id: "platform-home-radiant",
+  name: "Platform Home Radiant",
+  tag: "Light • Modern Welcoming",
+  mode: "light",
+  bgColor: "#F4F7FC",
+  bgGradient: "linear-gradient(180deg, #F8FAFF 0%, #EEF3FF 48%, #F6F8FC 100%)",
+  cardColor: "#FFFFFF",
+  nestedCardColor: "#F1F5F9",
+  navColor: "#FFFFFF",
+  headerColor: "#FFFFFF",
+  primaryColor: "#2563EB",
+  secondaryColor: "#4F46E5",
+  accentColor: "#1D4ED8",
+  buttonTextColor: "#FFFFFF",
+  secondaryBtnBg: "#0F172A",
+  secondaryBtnText: "#F8FAFC",
+  textColor: "#334155",
+  headingColor: "#0F172A",
+  sidebarTextColor: "#0F172A",
+  mutedTextColor: "#475569",
+  borderColor: "#E2E8F0",
+  inputBg: "#FFFFFF",
+  inputBorderColor: "#CBD5E1",
+  tableHeaderBg: "#F8FAFC",
+  borderRadius: "16px",
+  buttonRadius: "12px",
+  inputRadius: "12px",
+  shadowStyle: "0 8px 28px rgba(15, 23, 42, 0.06)",
+  fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif",
+  baseFontSize: "14px",
+  lineHeight: "1.6",
+  letterSpacing: "-0.01em"
+});
+
 window.getIndependentPortalDefaultTheme = () => {
   try {
     const tpls = window.SRINOOS_THEME_STUDIO?.TEMPLATES || [];
@@ -6630,8 +6666,14 @@ window.resolveThemeForRole = (userObj) => {
     const store = window.getThemeStudioStore();
     const asg = store?.assignments || {};
 
-    // Non-Super-Admin public/onboarding views stay independent of Super Admin customized theme
-    if (currentRole === "LANDING" || currentRole === "GUEST_ONBOARD" || !userObj) {
+    // Platform Home (Landing): modern welcoming theme, independently customizable via Theme Management -> Platform Home
+    if (currentRole === "LANDING") {
+      if (asg.platformHomeTheme?.primaryColor) return asg.platformHomeTheme;
+      return window.getPlatformHomeDefaultTheme();
+    }
+
+    // Guest Onboarding / Login screen remain independent
+    if (currentRole === "GUEST_ONBOARD" || !userObj) {
       return portalDefault || window.getGlobalThemeConfig();
     }
 
@@ -6641,7 +6683,7 @@ window.resolveThemeForRole = (userObj) => {
       return window.getGlobalThemeConfig();
     }
 
-    // PG Owner Hub / Manager Portal: strictly independent (never inherits Super Admin customized theme)
+    // PG Owner Hub / Manager Portal: strictly independent (never inherits Super Admin or Platform Home theme)
     if (currentRole === "OWNER" || currentRole === "MANAGER" || role === "OWNER" || role === "MANAGER") {
       if (userObj?.id && asg.overridesByOwner?.[userObj.id]?.primaryColor) {
         return asg.overridesByOwner[userObj.id];
@@ -6649,7 +6691,7 @@ window.resolveThemeForRole = (userObj) => {
       return portalDefault;
     }
 
-    // Tenant / Resident Panel: strictly independent (never inherits Super Admin customized theme)
+    // Tenant / Resident Panel: strictly independent (never inherits Super Admin or Platform Home theme)
     if (currentRole === "TENANT" || role === "TENANT") {
       if (asg.tenantPanelTheme?.primaryColor) return asg.tenantPanelTheme;
       return portalDefault;
@@ -8673,6 +8715,7 @@ function SuperAdminThemeManagementConsole() {
         setPreviousTheme(savedGlobal.previousTheme || window.getPreviousThemeConfig());
       } else {
         if (scope === "SUPER_ADMIN") asg.superAdminTheme = theme;
+        else if (scope === "PLATFORM_HOME") asg.platformHomeTheme = theme;
         else if (scope === "TENANT_PANEL") asg.tenantPanelTheme = theme;
         else if (scope === "ALL_OWNERS") {
           const map = { ...(asg.overridesByOwner || {}) };
@@ -9709,6 +9752,7 @@ function SuperAdminThemeManagementConsole() {
                   ["SUPER_ADMIN", "🛡️ Super Admin Console Only"],
                   ["ALL_OWNERS", "🏢 All PG Owners"],
                   ["SELECTED_OWNERS", "👤 Selected PG Owners"],
+                  ["PLATFORM_HOME", "🌐 Platform Home Only"],
                   ["TENANT_PANEL", "🏠 Tenant / Resident Panel"]
                 ].map(([sc, slbl]) => a.jsx("button", {
                   key: sc, type: "button", onClick: () => setAssignScope(sc),
@@ -9901,6 +9945,7 @@ function SuperAdminThemeManagementConsole() {
                         a.jsx("option", { value: "SUPER_ADMIN", children: "🛡️ Super Admin Console Only" }),
                         a.jsx("option", { value: "ALL_OWNERS", children: "🏢 All PG Owners" }),
                         a.jsx("option", { value: "SELECTED_OWNERS", children: "👤 Selected PG Owners (" + assignOwnerIds.length + " selected)" }),
+                        a.jsx("option", { value: "PLATFORM_HOME", children: "🌐 Platform Home Only (Public Website)" }),
                         a.jsx("option", { value: "TENANT_PANEL", children: "🏠 Tenant / Resident Panel Only" })
                       ]
                     }),
