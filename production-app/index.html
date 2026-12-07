@@ -6319,59 +6319,69 @@ window.SRINOOS_THEME_STUDIO = (() => {
   // 16 CURATED FLAGSHIP THEMES: 8 LIGHT + 8 LAYERED DARK (100% WCAG AA+ >= 4.5:1)
   // =========================================================================
   const TEMPLATES = [
-    // --- 9 MINIMAL MODERN LIGHT THEMES ---
-    makeTemplate("pure-porcelain", "Pure Porcelain", "Light • Minimalist", "light",
-      "#F8FAFC", "#FFFFFF", "#F1F5F9", "#FFFFFF", "#FFFFFF",
-      "#2563EB", "#1D4ED8", "#1D4ED8", "#334155", "#0F172A", "#475569", "#CBD5E1",
-      "12px", "0 2px 10px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
-      "Ultra-minimal porcelain white surfaces, crisp slate borders, razor-sharp dark ink typography, and royal blue accents.", null),
-    makeTemplate("premium-snow", "Premium Snow", "Light • Executive", "light",
-      "#F4F7FB", "#FFFFFF", "#EEF2F7", "#F8FAFC", "#FFFFFF",
-      "#1D4ED8", "#2563EB", "#1D4ED8", "#334155", "#0F172A", "#475569", "#CBD5E1",
-      "12px", "0 4px 16px rgba(15,23,42,0.06)", "'Inter', system-ui, sans-serif",
-      "Crisp snow-white cards over a cool mist canvas with sapphire blue accents and ultra-clear dark typography.", null),
+    // --- 9 MODERN LAYERED LIGHT THEMES (SOFT ATMOSPHERIC BACKGROUNDS, NEVER FLAT WHITE) ---
+    makeTemplate("pure-porcelain", "Soft Mist Blue", "Light • Modern SaaS", "light",
+      "#E8EFF8", "#FFFFFF", "#EDF2FA", "#F2F6FC", "#F8FAFE",
+      "#2563EB", "#4F46E5", "#1D4ED8", "#334155", "#0F172A", "#475569", "#CBD5E1",
+      "14px", "0 8px 24px -4px rgba(15,23,42,0.08), 0 2px 6px rgba(15,23,42,0.04)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Soft cool-mist gradient canvas with floating crisp white cards, refined slate borders, and royal sapphire CTAs.",
+      "linear-gradient(160deg, #E6EEF9 0%, #EEF3FB 52%, #E8EEF7 100%)"),
+
+    makeTemplate("premium-snow", "Cool Horizon", "Light • Executive", "light",
+      "#E5ECF6", "#FFFFFF", "#EBF1F9", "#F1F5FB", "#F8FAFD",
+      "#1D4ED8", "#2563EB", "#1D4ED8", "#1E293B", "#0F172A", "#475569", "#C8D5E6",
+      "14px", "0 8px 24px -4px rgba(30,58,138,0.08), 0 2px 6px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
+      "Balanced cool horizon canvas with clearly elevated white cards, deep navy typography, and executive blue accents.",
+      "linear-gradient(160deg, #E2EAF6 0%, #EDF2FA 50%, #E5EDF8 100%)"),
 
     makeTemplate("modern-cloud", "Modern Cloud", "Light • Clean SaaS", "light",
-      "#ECEFF4", "#FFFFFF", "#E5E9F0", "#F5F7FA", "#FFFFFF",
-      "#2563EB", "#3B82F6", "#1D4ED8", "#2E3440", "#0F172A", "#4C566A", "#CBD5E1",
-      "14px", "0 6px 20px rgba(46,52,64,0.06)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Airy cloud-grey workspace with floating pure-white cards, soft elevation shadows, and balanced contrast.", null),
+      "#E6EAF0", "#FFFFFF", "#EBEEF4", "#F2F4F8", "#F8F9FC",
+      "#2563EB", "#3B82F6", "#1D4ED8", "#2E3440", "#0F172A", "#475569", "#CBD2DC",
+      "14px", "0 8px 22px -4px rgba(46,52,64,0.08), 0 2px 6px rgba(46,52,64,0.04)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Refined cloud-slate workspace with floating white cards, crisp elevation shadows, and effortless readability.",
+      "linear-gradient(160deg, #E2E7EF 0%, #ECEFF5 55%, #E4E9F1 100%)"),
 
-    makeTemplate("luxury-ivory", "Luxury Ivory", "Light • Warm Luxury", "light",
-      "#F5F1E8", "#FFFDF9", "#EDE6D8", "#F9F6EE", "#FFFDF9",
-      "#92400E", "#B45309", "#92400E", "#44403C", "#1C1917", "#57534E", "#D6CFC2",
-      "12px", "0 4px 16px rgba(28,25,23,0.06)", "'Georgia', 'Inter', serif",
-      "Refined warm ivory surfaces paired with rich espresso typography and brushed-bronze executive accents.", null),
+    makeTemplate("luxury-ivory", "Warm Champagne", "Light • Warm Luxury", "light",
+      "#EFE8DA", "#FFFDF9", "#F3EDE1", "#F7F3EA", "#FCF9F2",
+      "#92400E", "#B45309", "#92400E", "#3F3A36", "#1C1917", "#57534E", "#D6CCBC",
+      "14px", "0 8px 24px -4px rgba(28,25,23,0.08), 0 2px 6px rgba(28,25,23,0.04)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Warm champagne-linen canvas paired with crisp ivory cards, rich espresso ink, and brushed-bronze executive accents.",
+      "linear-gradient(160deg, #ECE4D4 0%, #F5EFE4 55%, #EEE6D8 100%)"),
 
-    makeTemplate("executive-blue", "Executive Blue", "Light • Corporate", "light",
-      "#EBF0F7", "#FFFFFF", "#E2E9F3", "#F4F7FC", "#FFFFFF",
-      "#1E40AF", "#1D4ED8", "#1E40AF", "#334155", "#0F172A", "#475569", "#C7D2E3",
-      "10px", "0 4px 14px rgba(30,64,175,0.07)", "'Inter', system-ui, sans-serif",
-      "Boardroom-grade steel-blue canvas with structured white panels, crisp dividers, and authoritative navy CTAs.", null),
+    makeTemplate("executive-blue", "Executive Steel", "Light • Corporate", "light",
+      "#E3EBF6", "#FFFFFF", "#E9F0F9", "#F0F5FC", "#F7FAFE",
+      "#1E40AF", "#1D4ED8", "#1E40AF", "#1E293B", "#0F172A", "#475569", "#C2D0E3",
+      "12px", "0 8px 22px -4px rgba(30,64,175,0.09), 0 2px 6px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
+      "Boardroom-grade steel-blue backdrop with structured white panels, crisp dividers, and authoritative navy CTAs.",
+      "linear-gradient(160deg, #DFE8F5 0%, #EAF0F9 55%, #E1EAF6 100%)"),
 
-    makeTemplate("emerald-business", "Emerald Business", "Light • Finance", "light",
-      "#EFF4F1", "#FFFFFF", "#E3ECE7", "#F5F9F7", "#FFFFFF",
-      "#047857", "#059669", "#047857", "#1F2937", "#064E3B", "#4B5563", "#C5D7CE",
-      "12px", "0 4px 16px rgba(4,120,87,0.06)", "'Inter', system-ui, sans-serif",
-      "Fresh sage-tinted workspace engineered for billing and financial clarity with deep forest-emerald accents.", null),
+    makeTemplate("emerald-business", "Sage Mint", "Light • Finance", "light",
+      "#E4EFEA", "#FFFFFF", "#EBF4F0", "#F1F8F5", "#F7FCF9",
+      "#047857", "#059669", "#047857", "#1F2937", "#064E3B", "#374151", "#BDD3C9",
+      "14px", "0 8px 24px -4px rgba(4,120,87,0.08), 0 2px 6px rgba(6,78,59,0.04)", "'Inter', system-ui, sans-serif",
+      "Calming sage-mint gradient backdrop engineered for financial clarity with crisp white cards and deep emerald accents.",
+      "linear-gradient(160deg, #DFECE6 0%, #EBF4F0 55%, #E2EFE9 100%)"),
 
-    makeTemplate("nordic-minimal", "Nordic Minimal", "Light • Scandinavian", "light",
-      "#F0F3F7", "#FFFFFF", "#E5EAF0", "#F7F9FB", "#FFFFFF",
-      "#0369A1", "#0284C7", "#0369A1", "#334155", "#0F172A", "#475569", "#CBD5E1",
-      "8px", "0 2px 8px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
-      "Scandinavian restraint with cool fjord-slate canvas, sharp geometry, and high-legibility ocean blue accents.", null),
+    makeTemplate("nordic-minimal", "Nordic Fjord", "Light • Scandinavian", "light",
+      "#E5ECF2", "#FFFFFF", "#ECF1F6", "#F2F6FA", "#F8FAFC",
+      "#0369A1", "#0284C7", "#0369A1", "#1E293B", "#0F172A", "#475569", "#C5D2DF",
+      "10px", "0 6px 20px -4px rgba(15,23,42,0.07), 0 2px 5px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
+      "Scandinavian restraint with cool fjord-blue canvas, structured geometry, and high-legibility ocean accents.",
+      "linear-gradient(160deg, #E0E8F0 0%, #EBF1F6 55%, #E3EBF2 100%)"),
 
-    makeTemplate("soft-lavender", "Soft Lavender", "Light • Modern Studio", "light",
-      "#F2EFFA", "#FFFFFF", "#E8E2F6", "#F7F5FC", "#FFFFFF",
-      "#6D28D9", "#7C3AED", "#6D28D9", "#3B3554", "#1E1B4B", "#5B5575", "#D4CBEB",
-      "16px", "0 6px 20px rgba(109,40,217,0.07)", "'Plus Jakarta Sans', 'Inter', sans-serif",
-      "Soft violet-tinted canvas with bright crisp cards, deep indigo headings, and royal violet interactive highlights.", null),
+    makeTemplate("soft-lavender", "Soft Iris", "Light • Modern Studio", "light",
+      "#EAE4F7", "#FFFFFF", "#F0EBFA", "#F5F1FC", "#FAF8FE",
+      "#6D28D9", "#7C3AED", "#6D28D9", "#2E2846", "#1E1B4B", "#4C4668", "#CEC3E8",
+      "16px", "0 8px 24px -4px rgba(109,40,217,0.09), 0 2px 6px rgba(30,27,75,0.04)", "'Plus Jakarta Sans', 'Inter', sans-serif",
+      "Refined soft-iris lavender canvas with bright floating cards, deep indigo headings, and royal violet highlights.",
+      "linear-gradient(160deg, #E6DFF6 0%, #F1ECFA 55%, #EAE3F7 100%)"),
 
-    makeTemplate("modern-silver", "Modern Silver", "Light • Minimalist", "light",
-      "#E9EDF2", "#FFFFFF", "#DFE5EC", "#F3F5F8", "#FFFFFF",
-      "#334155", "#475569", "#334155", "#334155", "#0F172A", "#475569", "#C5CED8",
-      "10px", "0 3px 12px rgba(15,23,42,0.05)", "'Inter', system-ui, sans-serif",
-      "Precision brushed-silver neutral palette with pure white cards, crisp architectural borders, and monochrome slate controls.", null),
+    makeTemplate("modern-silver", "Brushed Silver", "Light • Minimalist", "light",
+      "#E2E7EE", "#FFFFFF", "#E9EEF4", "#F0F3F7", "#F7F9FB",
+      "#334155", "#475569", "#334155", "#1E293B", "#0F172A", "#475569", "#C1CBD7",
+      "12px", "0 8px 22px -4px rgba(15,23,42,0.08), 0 2px 5px rgba(15,23,42,0.04)", "'Inter', system-ui, sans-serif",
+      "Architectural brushed-silver backdrop with pure white elevated cards, crisp borders, and slate controls.",
+      "linear-gradient(160deg, #DDE3EC 0%, #E9EEF4 55%, #E0E6EE 100%)"),
 
     // --- 9 LAYERED MODERN DARK THEMES (NO PURE #000000, BRIGHT READABLE ACCENTS) ---
     makeTemplate("nordic-night", "Nordic Night", "Dark • Minimal Slate", "dark",
@@ -6618,8 +6628,8 @@ window.getPlatformHomeDefaultTheme = () => ({
   name: "Platform Home Radiant",
   tag: "Light • Modern Welcoming",
   mode: "light",
-  bgColor: "#F4F7FC",
-  bgGradient: "linear-gradient(180deg, #F8FAFF 0%, #EEF3FF 48%, #F6F8FC 100%)",
+  bgColor: "#E8EFF8",
+  bgGradient: "linear-gradient(165deg, #E7EFFB 0%, #EFF4FC 48%, #E6EEF8 100%)",
   cardColor: "#FFFFFF",
   nestedCardColor: "#F1F5F9",
   navColor: "#FFFFFF",
@@ -7070,20 +7080,51 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-blue-700:not([data-theme-preview-sandbox="true"] *), .text-blue-600:not([data-theme-preview-sandbox="true"] *), .text-sky-700:not([data-theme-preview-sandbox="true"] *) { color: #93c5fd !important; }
     .dark\\:text-slate-900:not([data-theme-preview-sandbox="true"] *) { color: ${headingColor} !important; }
     ` : `
-    /* LIGHT MODE BULLETPROOF READABILITY: Zero white-on-white or faint pastel text! */
+    /* LIGHT MODE BULLETPROOF READABILITY: Zero white-on-white or faint pastel text anywhere! */
     .text-white:not([data-theme-preview-sandbox="true"] *),
+    .text-white\\/90:not([data-theme-preview-sandbox="true"] *),
+    .text-white\\/80:not([data-theme-preview-sandbox="true"] *),
+    .text-white\\/70:not([data-theme-preview-sandbox="true"] *),
+    .text-white\\/60:not([data-theme-preview-sandbox="true"] *),
     .text-slate-50:not([data-theme-preview-sandbox="true"] *),
     .text-slate-100:not([data-theme-preview-sandbox="true"] *),
     .text-slate-200:not([data-theme-preview-sandbox="true"] *),
     .text-slate-300:not([data-theme-preview-sandbox="true"] *),
+    .text-gray-50:not([data-theme-preview-sandbox="true"] *),
     .text-gray-100:not([data-theme-preview-sandbox="true"] *),
     .text-gray-200:not([data-theme-preview-sandbox="true"] *),
     .text-gray-300:not([data-theme-preview-sandbox="true"] *),
+    .text-zinc-50:not([data-theme-preview-sandbox="true"] *),
     .text-zinc-100:not([data-theme-preview-sandbox="true"] *),
     .text-zinc-200:not([data-theme-preview-sandbox="true"] *),
     .text-zinc-300:not([data-theme-preview-sandbox="true"] *) {
       color: ${headingColor} !important;
       opacity: 1 !important;
+    }
+    /* Fix ALL faint pastel status/accent text-*-50/100/200 classes on Light Mode surfaces */
+    .text-emerald-50:not([data-theme-preview-sandbox="true"] *), .text-emerald-100:not([data-theme-preview-sandbox="true"] *), .text-emerald-200:not([data-theme-preview-sandbox="true"] *),
+    .text-green-50:not([data-theme-preview-sandbox="true"] *), .text-green-100:not([data-theme-preview-sandbox="true"] *), .text-green-200:not([data-theme-preview-sandbox="true"] *) {
+      color: #047857 !important;
+    }
+    .text-rose-50:not([data-theme-preview-sandbox="true"] *), .text-rose-100:not([data-theme-preview-sandbox="true"] *), .text-rose-200:not([data-theme-preview-sandbox="true"] *),
+    .text-red-50:not([data-theme-preview-sandbox="true"] *), .text-red-100:not([data-theme-preview-sandbox="true"] *), .text-red-200:not([data-theme-preview-sandbox="true"] *) {
+      color: #BE123C !important;
+    }
+    .text-amber-50:not([data-theme-preview-sandbox="true"] *), .text-amber-100:not([data-theme-preview-sandbox="true"] *), .text-amber-200:not([data-theme-preview-sandbox="true"] *),
+    .text-orange-400:not([data-theme-preview-sandbox="true"] *), .text-yellow-100:not([data-theme-preview-sandbox="true"] *), .text-yellow-200:not([data-theme-preview-sandbox="true"] *) {
+      color: #B45309 !important;
+    }
+    .text-blue-50:not([data-theme-preview-sandbox="true"] *), .text-blue-100:not([data-theme-preview-sandbox="true"] *), .text-blue-200:not([data-theme-preview-sandbox="true"] *),
+    .text-sky-50:not([data-theme-preview-sandbox="true"] *), .text-sky-100:not([data-theme-preview-sandbox="true"] *), .text-sky-200:not([data-theme-preview-sandbox="true"] *) {
+      color: #1D4ED8 !important;
+    }
+    .text-indigo-50:not([data-theme-preview-sandbox="true"] *), .text-indigo-100:not([data-theme-preview-sandbox="true"] *), .text-indigo-200:not([data-theme-preview-sandbox="true"] *),
+    .text-purple-50:not([data-theme-preview-sandbox="true"] *), .text-purple-100:not([data-theme-preview-sandbox="true"] *), .text-purple-200:not([data-theme-preview-sandbox="true"] *) {
+      color: ${accentColor} !important;
+    }
+    /* Ensure soft atmospheric canvas gradient shows cleanly behind floating white cards */
+    .min-h-screen:not(.fixed), main:not(.fixed) {
+      background: ${bgStyleVal} !important;
     }
     div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *),
     div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
