@@ -6705,10 +6705,19 @@ window.applyGlobalThemeToDOM = (cfg) => {
     document.body.style.letterSpacing = letterSpacing;
   }
 
+  // CRITICAL: Disable legacy dark-only contrast stylesheet whenever Light Mode is active!
+  try {
+    const legacyDarkEl = document.getElementById("srinoos-dark-theme-contrast");
+    if (legacyDarkEl) legacyDarkEl.disabled = !isDark;
+  } catch (_) {}
+
   let styleEl = document.getElementById("srinoos-dynamic-theme-styles");
   if (!styleEl) {
     styleEl = document.createElement("style");
     styleEl.id = "srinoos-dynamic-theme-styles";
+  }
+  // Always keep dynamic theme stylesheet as the final <style> in <head> for guaranteed cascade priority
+  if (document.head && document.head.lastElementChild !== styleEl) {
     document.head.appendChild(styleEl);
   }
 
@@ -7039,7 +7048,17 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-violet-300:not([data-theme-preview-sandbox="true"] *), .text-violet-400:not([data-theme-preview-sandbox="true"] *) {
       color: ${accentColor} !important;
     }
-    /* Crisp form borders & labels in Light Mode */
+    /* Crisp form borders, uppercase KPI/report labels & charts in Light Mode */
+    p.uppercase:not([data-theme-preview-sandbox="true"] *),
+    h4.uppercase:not([data-theme-preview-sandbox="true"] *),
+    span.uppercase:not([data-theme-preview-sandbox="true"] *) {
+      color: #334155 !important;
+      opacity: 1 !important;
+    }
+    .recharts-text, .recharts-cartesian-axis-tick-value, .recharts-legend-item-text {
+      fill: #334155 !important;
+      color: #334155 !important;
+    }
     label:not([data-theme-preview-sandbox="true"] *),
     label:hover:not([data-theme-preview-sandbox="true"] *),
     .srinoos-inspector-label:not([data-theme-preview-sandbox="true"] *) {
