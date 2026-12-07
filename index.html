@@ -7026,9 +7026,18 @@ window.applyGlobalThemeToDOM = (cfg) => {
     }
     .text-slate-550:not([data-theme-preview-sandbox="true"] *),
     .text-slate-500:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-505:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-475:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-470:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-465:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-460:not([data-theme-preview-sandbox="true"] *),
     .text-slate-455:not([data-theme-preview-sandbox="true"] *),
     .text-slate-450:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-405:not([data-theme-preview-sandbox="true"] *),
     .text-slate-400:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-355:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-350:not([data-theme-preview-sandbox="true"] *),
+    .text-slate-305:not([data-theme-preview-sandbox="true"] *),
     .text-gray-500:not([data-theme-preview-sandbox="true"] *),
     .text-gray-400:not([data-theme-preview-sandbox="true"] *),
     .dark\\:text-slate-400:not([data-theme-preview-sandbox="true"] *),
@@ -7125,6 +7134,59 @@ window.applyGlobalThemeToDOM = (cfg) => {
     /* Ensure soft atmospheric canvas gradient shows cleanly behind floating white cards */
     .min-h-screen:not(.fixed), main:not(.fixed) {
       background: ${bgStyleVal} !important;
+    }
+    /* LIGHT MODE PASTEL GRADIENT CARDS & QUICK ACTION BUTTONS (Register Guest, Collect Rent, Record Expense, etc.) */
+    [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) h3,
+    [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) h4 {
+      color: #065F46 !important;
+    }
+    [class*="from-indigo-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-indigo-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-indigo-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-indigo-50"]:not([data-theme-preview-sandbox="true"] *) h3,
+    [class*="from-indigo-50"]:not([data-theme-preview-sandbox="true"] *) h4,
+    [class*="from-purple-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-purple-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-purple-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-purple-50"]:not([data-theme-preview-sandbox="true"] *) h3,
+    [class*="from-purple-50"]:not([data-theme-preview-sandbox="true"] *) h4 {
+      color: #312E81 !important;
+    }
+    [class*="from-rose-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-rose-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-rose-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-rose-50"]:not([data-theme-preview-sandbox="true"] *) h3,
+    [class*="from-rose-50"]:not([data-theme-preview-sandbox="true"] *) h4 {
+      color: #9F1239 !important;
+    }
+    [class*="from-amber-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-amber-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-amber-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-amber-50"]:not([data-theme-preview-sandbox="true"] *) h3,
+    [class*="from-amber-50"]:not([data-theme-preview-sandbox="true"] *) h4,
+    [class*="from-amber-500/10"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-amber-500/10"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-amber-500/10"]:not([data-theme-preview-sandbox="true"] *) span {
+      color: #92400E !important;
+    }
+    [class*="from-blue-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-blue-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-blue-50"]:not([data-theme-preview-sandbox="true"] *) span,
+    [class*="from-slate-50"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="from-slate-50"]:not([data-theme-preview-sandbox="true"] *) p,
+    [class*="from-slate-50"]:not([data-theme-preview-sandbox="true"] *) span {
+      color: #0F172A !important;
+    }
+    /* Clear visible borders on outline & light action buttons in Light Mode */
+    button[class*="border"]:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-slate-900"]):not([data-theme-preview-sandbox="true"] *) {
+      border-color: #CBD5E1 !important;
+    }
+    button:disabled:not([data-theme-preview-sandbox="true"] *) {
+      opacity: 0.55 !important;
+      cursor: not-allowed !important;
     }
     div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *),
     div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
@@ -7233,8 +7295,25 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .bg-rose-950:not([data-theme-preview-sandbox="true"] *), .bg-rose-950:not([data-theme-preview-sandbox="true"] *) *,
     .bg-purple-950:not([data-theme-preview-sandbox="true"] *), .bg-purple-950:not([data-theme-preview-sandbox="true"] *) *,
     .bg-amber-950:not([data-theme-preview-sandbox="true"] *), .bg-amber-950:not([data-theme-preview-sandbox="true"] *) *,
-    [class*="bg-gradient-to-"]:not([data-theme-preview-sandbox="true"] *),
-    [class*="bg-gradient-to-"]:not([data-theme-preview-sandbox="true"] *) * {
+    /* Saturated / Dark Gradients ONLY (never pastel from-*-50 gradients!) */
+    [class*="bg-gradient-to-"][class*="from-indigo-500"]:not([class*="from-indigo-500/"]):not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-indigo-500"]:not([class*="from-indigo-500/"]):not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-indigo-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-indigo-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-emerald-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-emerald-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-rose-500"]:not([class*="from-rose-500/"]):not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-rose-500"]:not([class*="from-rose-500/"]):not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-amber-500"][class*="via-rose-500"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-amber-500"][class*="via-rose-500"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-blue-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-blue-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-purple-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-purple-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-slate-900"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-slate-900"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-slate-800"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-slate-800"]:not([data-theme-preview-sandbox="true"] *) * {
       color: #ffffff !important;
     }
 
