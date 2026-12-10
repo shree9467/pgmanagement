@@ -7187,8 +7187,9 @@ window.applyGlobalThemeToDOM = (cfg) => {
 
   styleEl.textContent = `
     /* ============================================================================
-       CENTRALIZED GLOBAL THEME LAYER (Super Admin, PG Owner Hub, Tenant Panel)
-       Bulletproof WCAG AA+ Light & Dark Contrast + Isolated Theme Preview Sandbox
+       CENTRALIZED GLOBAL THEME LAYER (Super Admin, PG Owner Hub, PG Managers,
+       Resident Panel & Public Website)
+       WCAG 2.2 AA+ Light & Dark Contrast — Properly Scoped .dark:* Rules
        ============================================================================ */
     html, body, #root {
       background: ${bgStyleVal} !important;
@@ -7199,63 +7200,64 @@ window.applyGlobalThemeToDOM = (cfg) => {
     /* Main Canvas & Page Backgrounds (NEVER override fixed modal backdrops!) */
     .min-h-screen:not(.fixed), main:not(.fixed),
     .bg-slate-50:not(.fixed), .bg-slate-50\\/50:not(.fixed), .bg-slate-50\\/80:not(.fixed), .bg-gray-50:not(.fixed), .bg-zinc-50:not(.fixed),
-    .dark\\:bg-slate-950:not(.fixed), .dark\\:bg-slate-950\\/60:not(.fixed), .dark\\:bg-slate-950\\/80:not(.fixed), .dark\\:bg-slate-955:not(.fixed),
-    .bg-slate-950:not(.fixed), .bg-slate-955:not(.fixed), .bg-zinc-950:not(.fixed) {
+    html.dark .dark\\:bg-slate-950:not(.fixed), html.dark .dark\\:bg-slate-950\\/60:not(.fixed), html.dark .dark\\:bg-slate-950\\/80:not(.fixed), html.dark .dark\\:bg-slate-955:not(.fixed),
+    html.dark .bg-slate-950:not(.fixed), html.dark .bg-slate-955:not(.fixed), html.dark .bg-zinc-950:not(.fixed) {
       background-color: ${bgColor} !important;
     }
 
     /* Keep Modal Backdrops Consistently Dimmed in Both Light & Dark Modes */
-    div.fixed.inset-0[class*="bg-slate-950"], div.fixed.inset-0[class*="bg-black"] {
+    div.fixed.inset-0[class*="bg-slate-950"], div.fixed.inset-0[class*="bg-slate-900"], div.fixed.inset-0[class*="bg-black"] {
       background-color: rgba(15, 23, 42, 0.72) !important;
     }
 
-    /* Cards, Modals, Dialogs & Primary Surfaces (excluding buttons & preview sandbox) */
+    /* Cards, Modals, Dialogs & Primary Surfaces (Properly mode-scoped; excludes preview sandbox & intentional dark gradient cards!) */
     div.bg-white:not([data-theme-preview-sandbox="true"]):not([data-theme-preview-sandbox="true"] *),
     section.bg-white:not([data-theme-preview-sandbox="true"] *),
     article.bg-white:not([data-theme-preview-sandbox="true"] *),
     form.bg-white:not([data-theme-preview-sandbox="true"] *),
     .bg-white\\/95:not([data-theme-preview-sandbox="true"] *),
+    .bg-white\\/92:not([data-theme-preview-sandbox="true"] *),
     .bg-white\\/90:not([data-theme-preview-sandbox="true"] *),
     .bg-white\\/80:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
-    section.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
-    form.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-slate-900\\/95:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-slate-900\\/90:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-slate-900\\/80:not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *),
-    section.bg-slate-900:not([data-theme-preview-sandbox="true"] *),
-    .bg-slate-900\\/95:not([data-theme-preview-sandbox="true"] *),
-    div.bg-zinc-900:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
+    html.dark section.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
+    html.dark form.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-slate-900\\/95:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-slate-900\\/90:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-slate-900\\/80:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.bg-slate-900:not(.fixed):not([class*="bg-gradient-to-"]):not([data-theme-preview-sandbox="true"] *),
+    html.dark section.bg-slate-900:not([class*="bg-gradient-to-"]):not([data-theme-preview-sandbox="true"] *),
+    html.dark .bg-slate-900\\/95:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.bg-zinc-900:not([data-theme-preview-sandbox="true"] *),
     [role="dialog"] {
       background-color: ${cardColor} !important;
     }
 
-    /* Sub-Surfaces, Tab Bars, Chips & Nested Containers (excluding buttons & preview) */
+    /* Sub-Surfaces, Tab Bars, Chips & Nested Containers (Properly mode-scoped) */
     div.bg-slate-100:not([data-theme-preview-sandbox="true"] *),
     div.bg-slate-100\\/80:not([data-theme-preview-sandbox="true"] *),
     div.bg-slate-100\\/50:not([data-theme-preview-sandbox="true"] *),
     div.bg-gray-100:not([data-theme-preview-sandbox="true"] *),
     div.bg-zinc-100:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-800:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-800\\/80:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-800\\/50:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-850:not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-800\\/80:not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-900\\/50:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-950\\/40:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-950\\/50:not([data-theme-preview-sandbox="true"] *),
-    div.dark\\:bg-slate-950\\/60:not([data-theme-preview-sandbox="true"] *) {
+    html.dark div.dark\\:bg-slate-800:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-800\\/80:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-800\\/50:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-850:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.bg-slate-800\\/80:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.bg-slate-900\\/50:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-950\\/40:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-950\\/50:not([data-theme-preview-sandbox="true"] *),
+    html.dark div.dark\\:bg-slate-950\\/60:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
     }
 
-    /* Secondary, Outline & Neutral Buttons — Guaranteed Crisp Contrast in Both Modes */
+    /* Secondary, Outline & Neutral Buttons — Guaranteed Crisp Contrast in Both Modes (NEVER hijack colored buttons!) */
     button.bg-slate-100:not([data-theme-preview-sandbox="true"] *),
     button.bg-slate-200:not([data-theme-preview-sandbox="true"] *),
     button.bg-white:not([data-theme-preview-sandbox="true"] *),
-    button.dark\\:bg-slate-800:not([data-theme-preview-sandbox="true"] *),
-    button.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *) {
+    html.dark button.dark\\:bg-slate-800:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-purple-600"]):not([data-theme-preview-sandbox="true"] *),
+    html.dark button.dark\\:bg-slate-900:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-purple-600"]):not([data-theme-preview-sandbox="true"] *) {
       background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
       color: ${headingColor} !important;
       border: 1px solid ${borderColor} !important;
@@ -7263,14 +7265,14 @@ window.applyGlobalThemeToDOM = (cfg) => {
     button.bg-slate-100:not([data-theme-preview-sandbox="true"] *) *,
     button.bg-slate-200:not([data-theme-preview-sandbox="true"] *) *,
     button.bg-white:not([data-theme-preview-sandbox="true"] *) *,
-    button.dark\\:bg-slate-800:not([data-theme-preview-sandbox="true"] *) *,
-    button.dark\\:bg-slate-900:not([data-theme-preview-sandbox="true"] *) * {
+    html.dark button.dark\\:bg-slate-800:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([data-theme-preview-sandbox="true"] *) *,
+    html.dark button.dark\\:bg-slate-900:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([data-theme-preview-sandbox="true"] *) * {
       color: ${headingColor} !important;
     }
     button.bg-slate-100:hover:not([data-theme-preview-sandbox="true"] *),
     button.bg-slate-200:hover:not([data-theme-preview-sandbox="true"] *),
     button.bg-white:hover:not([data-theme-preview-sandbox="true"] *),
-    button.dark\\:bg-slate-800:hover:not([data-theme-preview-sandbox="true"] *) {
+    html.dark button.dark\\:bg-slate-800:hover:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${accentTintBg} !important;
     }
 
@@ -7284,22 +7286,25 @@ window.applyGlobalThemeToDOM = (cfg) => {
     header:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${headerColor} !important;
       border-color: ${borderColor} !important;
+      color: ${headingColor} !important;
     }
 
     /* Borders, Dividers, Shadows & Corner Radius */
     .border-slate-200:not([data-theme-preview-sandbox="true"] *),
     .border-slate-200\\/60:not([data-theme-preview-sandbox="true"] *),
+    .border-slate-200\\/70:not([data-theme-preview-sandbox="true"] *),
     .border-slate-100:not([data-theme-preview-sandbox="true"] *),
+    .border-slate-150:not([data-theme-preview-sandbox="true"] *),
     .border-slate-300:not([data-theme-preview-sandbox="true"] *),
     .border-gray-200:not([data-theme-preview-sandbox="true"] *),
     .border-gray-100:not([data-theme-preview-sandbox="true"] *),
     .border-zinc-200:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:border-slate-800:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:border-slate-700:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:border-slate-700\\/80:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:border-slate-850:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:border-slate-800:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:border-slate-700:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:border-slate-700\\/80:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:border-slate-850:not([data-theme-preview-sandbox="true"] *),
     .divide-slate-100:not([data-theme-preview-sandbox="true"] *) > :not([hidden]) ~ :not([hidden]),
-    .dark\\:divide-slate-800:not([data-theme-preview-sandbox="true"] *) > :not([hidden]) ~ :not([hidden]) {
+    html.dark .dark\\:divide-slate-800:not([data-theme-preview-sandbox="true"] *) > :not([hidden]) ~ :not([hidden]) {
       border-color: ${borderColor} !important;
     }
     .rounded-3xl:not([data-theme-preview-sandbox="true"] *),
@@ -7325,25 +7330,28 @@ window.applyGlobalThemeToDOM = (cfg) => {
       filter: brightness(0.94);
     }
 
-    /* Accent Tints, Active Badges & Links */
+    /* Accent Tints, Active Badges & Links (Mode-Scoped!) */
     .bg-indigo-50:not([data-theme-preview-sandbox="true"] *),
     .bg-purple-50:not([data-theme-preview-sandbox="true"] *),
     .bg-indigo-100:not([data-theme-preview-sandbox="true"] *),
     .bg-purple-100:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-indigo-950:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-indigo-950\\/60:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-purple-950:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:bg-purple-950\\/60:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:bg-indigo-950:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-indigo-950\\/40:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-indigo-950\\/50:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-indigo-950\\/60:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-purple-950:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-purple-950\\/40:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:bg-purple-950\\/60:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${accentTintBg} !important;
     }
     .text-indigo-600:not([data-theme-preview-sandbox="true"] *),
     .text-indigo-700:not([data-theme-preview-sandbox="true"] *),
     .text-purple-600:not([data-theme-preview-sandbox="true"] *),
     .text-purple-700:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-indigo-400:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-indigo-300:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-purple-400:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-purple-300:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:text-indigo-400:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-indigo-300:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-purple-400:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-purple-300:not([data-theme-preview-sandbox="true"] *) {
       color: ${accentColor} !important;
     }
 
@@ -7363,7 +7371,7 @@ window.applyGlobalThemeToDOM = (cfg) => {
     select:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${inputBg} !important;
       color: ${headingColor} !important;
-      border-color: ${inputBorderColor} !important;
+      border: 1px solid ${inputBorderColor} !important;
       border-radius: ${inputRadius} !important;
     }
     input:focus:not([data-theme-preview-sandbox="true"] *),
@@ -7371,13 +7379,19 @@ window.applyGlobalThemeToDOM = (cfg) => {
     select:focus:not([data-theme-preview-sandbox="true"] *) {
       border-color: ${primaryColor} !important;
       outline: 2px solid ${primaryColor}45 !important;
+      outline-offset: 1px !important;
+    }
+    button:focus-visible:not([data-theme-preview-sandbox="true"] *),
+    a:focus-visible:not([data-theme-preview-sandbox="true"] *) {
+      outline: 2px solid ${primaryColor} !important;
+      outline-offset: 2px !important;
     }
     select option, select optgroup {
       background-color: ${cardColor} !important;
       color: ${headingColor} !important;
     }
 
-    /* Universal Typography & High-Contrast Text Readability (Properly Double-Escaped Tailwind Classes!) */
+    /* Universal Typography & High-Contrast Text Readability (Properly Mode-Scoped!) */
     h1:not([data-theme-preview-sandbox="true"] *),
     h2:not([data-theme-preview-sandbox="true"] *),
     h3:not([data-theme-preview-sandbox="true"] *),
@@ -7391,8 +7405,8 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-gray-800:not([data-theme-preview-sandbox="true"] *),
     .text-zinc-900:not([data-theme-preview-sandbox="true"] *),
     .text-black:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-white:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-100:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:text-white:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-slate-100:not([data-theme-preview-sandbox="true"] *) {
       color: ${headingColor} !important;
     }
     .text-slate-700:not([data-theme-preview-sandbox="true"] *),
@@ -7400,9 +7414,9 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-slate-650:not([data-theme-preview-sandbox="true"] *),
     .text-slate-600:not([data-theme-preview-sandbox="true"] *),
     .text-gray-700:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-200:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-300:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-350:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:text-slate-200:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-slate-300:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-slate-350:not([data-theme-preview-sandbox="true"] *) {
       color: ${textColor} !important;
     }
     .text-slate-550:not([data-theme-preview-sandbox="true"] *),
@@ -7421,14 +7435,15 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .text-slate-305:not([data-theme-preview-sandbox="true"] *),
     .text-gray-500:not([data-theme-preview-sandbox="true"] *),
     .text-gray-400:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-400:not([data-theme-preview-sandbox="true"] *),
-    .dark\\:text-slate-500:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:text-slate-400:not([data-theme-preview-sandbox="true"] *),
+    html.dark .dark\\:text-slate-500:not([data-theme-preview-sandbox="true"] *) {
       color: ${mutedTextColor} !important;
     }
     .text-indigo-650:not([data-theme-preview-sandbox="true"] *),
     .text-purple-650:not([data-theme-preview-sandbox="true"] *),
     .text-indigo-500:not([data-theme-preview-sandbox="true"] *),
     .text-indigo-400:not([data-theme-preview-sandbox="true"] *),
+    .text-indigo-350:not([data-theme-preview-sandbox="true"] *),
     .text-indigo-300:not([data-theme-preview-sandbox="true"] *) {
       color: ${accentColor} !important;
     }
@@ -7436,7 +7451,26 @@ window.applyGlobalThemeToDOM = (cfg) => {
     td:not([data-theme-preview-sandbox="true"] *) { color: ${textColor} !important; }
     label:not([data-theme-preview-sandbox="true"] *) { color: ${isDark ? textColor : "#0F172A"} !important; opacity: 1 !important; }
     .srinoos-inspector-label:not([data-theme-preview-sandbox="true"] *) { color: ${isDark ? "#F8FAFC" : "#0F172A"} !important; opacity: 1 !important; }
-    ::placeholder { color: ${mutedTextColor} !important; opacity: 0.9 !important; }
+    ::placeholder { color: ${mutedTextColor} !important; opacity: 0.92 !important; }
+
+    /* Charts, Graphs & Tooltips (Recharts) — Crisp in Both Light & Dark Modes */
+    .recharts-text, .recharts-cartesian-axis-tick-value, .recharts-legend-item-text {
+      fill: ${isDark ? "#CBD5E1" : "#334155"} !important;
+      color: ${isDark ? "#CBD5E1" : "#334155"} !important;
+    }
+    .recharts-cartesian-grid line {
+      stroke: ${isDark ? "rgba(148,163,184,0.16)" : "rgba(15,23,42,0.10)"} !important;
+    }
+    .recharts-default-tooltip {
+      background-color: ${cardColor} !important;
+      border: 1px solid ${borderColor} !important;
+      border-radius: 12px !important;
+      color: ${headingColor} !important;
+      box-shadow: ${shadowStyle} !important;
+    }
+    .recharts-tooltip-label, .recharts-tooltip-item {
+      color: ${headingColor} !important;
+    }
 
     /* Mode-Specific Contrast Safety Rules */
     ${isDark ? `
@@ -7460,17 +7494,17 @@ window.applyGlobalThemeToDOM = (cfg) => {
       background-color: rgba(56, 189, 248, 0.16) !important;
       border-color: rgba(56, 189, 248, 0.34) !important;
     }
-    .dark\\:bg-white:not([data-theme-preview-sandbox="true"] *) {
+    html.dark .dark\\:bg-white:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
       color: ${headingColor} !important;
     }
-    .text-emerald-700:not([data-theme-preview-sandbox="true"] *), .text-emerald-600:not([data-theme-preview-sandbox="true"] *), .text-green-700:not([data-theme-preview-sandbox="true"] *) { color: #6ee7b7 !important; }
+    .text-emerald-700:not([data-theme-preview-sandbox="true"] *), .text-emerald-800:not([data-theme-preview-sandbox="true"] *), .text-emerald-600:not([data-theme-preview-sandbox="true"] *), .text-green-700:not([data-theme-preview-sandbox="true"] *) { color: #6ee7b7 !important; }
     .text-rose-700:not([data-theme-preview-sandbox="true"] *), .text-rose-600:not([data-theme-preview-sandbox="true"] *), .text-red-700:not([data-theme-preview-sandbox="true"] *) { color: #fda4af !important; }
     .text-amber-700:not([data-theme-preview-sandbox="true"] *), .text-amber-600:not([data-theme-preview-sandbox="true"] *), .text-amber-800:not([data-theme-preview-sandbox="true"] *) { color: #fcd34d !important; }
     .text-blue-700:not([data-theme-preview-sandbox="true"] *), .text-blue-600:not([data-theme-preview-sandbox="true"] *), .text-sky-700:not([data-theme-preview-sandbox="true"] *) { color: #93c5fd !important; }
-    .dark\\:text-slate-900:not([data-theme-preview-sandbox="true"] *) { color: ${headingColor} !important; }
+    html.dark .dark\\:text-slate-900:not([data-theme-preview-sandbox="true"] *) { color: ${headingColor} !important; }
     ` : `
-    /* LIGHT MODE BULLETPROOF READABILITY: Zero white-on-white or faint pastel text anywhere! */
+    /* LIGHT MODE BULLETPROOF READABILITY: Zero white-on-white, zero dark-on-dark, zero faint pastel text! */
     .text-white:not([data-theme-preview-sandbox="true"] *),
     .text-white\\/90:not([data-theme-preview-sandbox="true"] *),
     .text-white\\/80:not([data-theme-preview-sandbox="true"] *),
@@ -7491,32 +7525,43 @@ window.applyGlobalThemeToDOM = (cfg) => {
       color: ${headingColor} !important;
       opacity: 1 !important;
     }
-    /* Fix ALL faint pastel status/accent text-*-50/100/200 classes on Light Mode surfaces */
+    /* Crisp status & accent text on Light Mode surfaces */
     .text-emerald-50:not([data-theme-preview-sandbox="true"] *), .text-emerald-100:not([data-theme-preview-sandbox="true"] *), .text-emerald-200:not([data-theme-preview-sandbox="true"] *),
-    .text-green-50:not([data-theme-preview-sandbox="true"] *), .text-green-100:not([data-theme-preview-sandbox="true"] *), .text-green-200:not([data-theme-preview-sandbox="true"] *) {
+    .text-emerald-300:not([data-theme-preview-sandbox="true"] *), .text-emerald-400:not([data-theme-preview-sandbox="true"] *), .text-emerald-450:not([data-theme-preview-sandbox="true"] *),
+    .text-green-50:not([data-theme-preview-sandbox="true"] *), .text-green-100:not([data-theme-preview-sandbox="true"] *), .text-green-200:not([data-theme-preview-sandbox="true"] *),
+    .text-green-300:not([data-theme-preview-sandbox="true"] *), .text-green-400:not([data-theme-preview-sandbox="true"] *) {
       color: #047857 !important;
     }
     .text-rose-50:not([data-theme-preview-sandbox="true"] *), .text-rose-100:not([data-theme-preview-sandbox="true"] *), .text-rose-200:not([data-theme-preview-sandbox="true"] *),
-    .text-red-50:not([data-theme-preview-sandbox="true"] *), .text-red-100:not([data-theme-preview-sandbox="true"] *), .text-red-200:not([data-theme-preview-sandbox="true"] *) {
+    .text-rose-300:not([data-theme-preview-sandbox="true"] *), .text-rose-400:not([data-theme-preview-sandbox="true"] *),
+    .text-red-50:not([data-theme-preview-sandbox="true"] *), .text-red-100:not([data-theme-preview-sandbox="true"] *), .text-red-200:not([data-theme-preview-sandbox="true"] *),
+    .text-red-300:not([data-theme-preview-sandbox="true"] *), .text-red-400:not([data-theme-preview-sandbox="true"] *) {
       color: #BE123C !important;
     }
     .text-amber-50:not([data-theme-preview-sandbox="true"] *), .text-amber-100:not([data-theme-preview-sandbox="true"] *), .text-amber-200:not([data-theme-preview-sandbox="true"] *),
-    .text-orange-400:not([data-theme-preview-sandbox="true"] *), .text-yellow-100:not([data-theme-preview-sandbox="true"] *), .text-yellow-200:not([data-theme-preview-sandbox="true"] *) {
+    .text-amber-300:not([data-theme-preview-sandbox="true"] *), .text-amber-400:not([data-theme-preview-sandbox="true"] *),
+    .text-orange-400:not([data-theme-preview-sandbox="true"] *), .text-yellow-100:not([data-theme-preview-sandbox="true"] *), .text-yellow-200:not([data-theme-preview-sandbox="true"] *),
+    .text-yellow-300:not([data-theme-preview-sandbox="true"] *), .text-yellow-400:not([data-theme-preview-sandbox="true"] *) {
       color: #B45309 !important;
     }
     .text-blue-50:not([data-theme-preview-sandbox="true"] *), .text-blue-100:not([data-theme-preview-sandbox="true"] *), .text-blue-200:not([data-theme-preview-sandbox="true"] *),
-    .text-sky-50:not([data-theme-preview-sandbox="true"] *), .text-sky-100:not([data-theme-preview-sandbox="true"] *), .text-sky-200:not([data-theme-preview-sandbox="true"] *) {
+    .text-blue-300:not([data-theme-preview-sandbox="true"] *), .text-blue-400:not([data-theme-preview-sandbox="true"] *),
+    .text-sky-50:not([data-theme-preview-sandbox="true"] *), .text-sky-100:not([data-theme-preview-sandbox="true"] *), .text-sky-200:not([data-theme-preview-sandbox="true"] *),
+    .text-sky-300:not([data-theme-preview-sandbox="true"] *), .text-sky-400:not([data-theme-preview-sandbox="true"] *),
+    .text-cyan-300:not([data-theme-preview-sandbox="true"] *), .text-cyan-400:not([data-theme-preview-sandbox="true"] *) {
       color: #1D4ED8 !important;
     }
     .text-indigo-50:not([data-theme-preview-sandbox="true"] *), .text-indigo-100:not([data-theme-preview-sandbox="true"] *), .text-indigo-200:not([data-theme-preview-sandbox="true"] *),
-    .text-purple-50:not([data-theme-preview-sandbox="true"] *), .text-purple-100:not([data-theme-preview-sandbox="true"] *), .text-purple-200:not([data-theme-preview-sandbox="true"] *) {
+    .text-purple-50:not([data-theme-preview-sandbox="true"] *), .text-purple-100:not([data-theme-preview-sandbox="true"] *), .text-purple-200:not([data-theme-preview-sandbox="true"] *),
+    .text-purple-300:not([data-theme-preview-sandbox="true"] *), .text-purple-400:not([data-theme-preview-sandbox="true"] *),
+    .text-violet-300:not([data-theme-preview-sandbox="true"] *), .text-violet-400:not([data-theme-preview-sandbox="true"] *) {
       color: ${accentColor} !important;
     }
     /* Ensure soft atmospheric canvas gradient shows cleanly behind floating white cards */
     .min-h-screen:not(.fixed), main:not(.fixed) {
       background: ${bgStyleVal} !important;
     }
-    /* LIGHT MODE PASTEL GRADIENT CARDS & QUICK ACTION BUTTONS (Register Guest, Collect Rent, Record Expense, etc.) */
+    /* LIGHT MODE PASTEL GRADIENT CARDS & QUICK ACTION BUTTONS */
     [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *),
     [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) p,
     [class*="from-emerald-50"]:not([data-theme-preview-sandbox="true"] *) span,
@@ -7562,59 +7607,27 @@ window.applyGlobalThemeToDOM = (cfg) => {
       color: #0F172A !important;
     }
     /* Clear visible borders on outline & light action buttons in Light Mode */
-    button[class*="border"]:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-slate-900"]):not([data-theme-preview-sandbox="true"] *) {
+    button[class*="border"]:not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-slate-900"]):not([class*="bg-slate-800"]):not([class*="bg-slate-700"]):not([data-theme-preview-sandbox="true"] *) {
       border-color: #CBD5E1 !important;
     }
     button:disabled:not([data-theme-preview-sandbox="true"] *) {
       opacity: 0.55 !important;
       cursor: not-allowed !important;
     }
-    div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
-    div.bg-slate-950:not(.fixed):not([data-theme-preview-sandbox="true"] *),
-    section.bg-slate-900:not([data-theme-preview-sandbox="true"] *) {
-      color: ${textColor} !important;
-    }
-    /* Fix pale translucent white chips on Light Mode surfaces */
-    .bg-white\\/5:not([data-theme-preview-sandbox="true"] *),
-    .bg-white\\/10:not([data-theme-preview-sandbox="true"] *),
-    .bg-white\\/20:not([data-theme-preview-sandbox="true"] *) {
+    /* Fix pale translucent white chips on Light Mode surfaces (never inside dark cards!) */
+    .bg-white\\/5:not([class*="bg-slate-9"] *):not([class*="bg-indigo-9"] *):not([data-theme-preview-sandbox="true"] *),
+    .bg-white\\/10:not([class*="bg-slate-9"] *):not([class*="bg-indigo-9"] *):not([data-theme-preview-sandbox="true"] *),
+    .bg-white\\/20:not([class*="bg-slate-9"] *):not([class*="bg-indigo-9"] *):not([data-theme-preview-sandbox="true"] *) {
       background-color: ${cfg.nestedCardColor || subSurfaceBg} !important;
       border: 1px solid ${borderColor} !important;
       color: ${headingColor} !important;
     }
-    /* Fix dark-theme pastel status text classes on Light Mode cards */
-    .text-emerald-300:not([data-theme-preview-sandbox="true"] *), .text-emerald-400:not([data-theme-preview-sandbox="true"] *),
-    .text-green-300:not([data-theme-preview-sandbox="true"] *), .text-green-400:not([data-theme-preview-sandbox="true"] *) {
-      color: #047857 !important;
-    }
-    .text-rose-300:not([data-theme-preview-sandbox="true"] *), .text-rose-400:not([data-theme-preview-sandbox="true"] *),
-    .text-red-300:not([data-theme-preview-sandbox="true"] *), .text-red-400:not([data-theme-preview-sandbox="true"] *) {
-      color: #BE123C !important;
-    }
-    .text-amber-300:not([data-theme-preview-sandbox="true"] *), .text-amber-400:not([data-theme-preview-sandbox="true"] *),
-    .text-yellow-300:not([data-theme-preview-sandbox="true"] *), .text-yellow-400:not([data-theme-preview-sandbox="true"] *) {
-      color: #B45309 !important;
-    }
-    .text-blue-300:not([data-theme-preview-sandbox="true"] *), .text-blue-400:not([data-theme-preview-sandbox="true"] *),
-    .text-sky-300:not([data-theme-preview-sandbox="true"] *), .text-sky-400:not([data-theme-preview-sandbox="true"] *),
-    .text-cyan-300:not([data-theme-preview-sandbox="true"] *), .text-cyan-400:not([data-theme-preview-sandbox="true"] *) {
-      color: #1D4ED8 !important;
-    }
-    .text-purple-300:not([data-theme-preview-sandbox="true"] *), .text-purple-400:not([data-theme-preview-sandbox="true"] *),
-    .text-violet-300:not([data-theme-preview-sandbox="true"] *), .text-violet-400:not([data-theme-preview-sandbox="true"] *) {
-      color: ${accentColor} !important;
-    }
-    /* Crisp form borders, uppercase KPI/report labels & charts in Light Mode */
-    p.uppercase:not([data-theme-preview-sandbox="true"] *),
-    h4.uppercase:not([data-theme-preview-sandbox="true"] *),
-    span.uppercase:not([data-theme-preview-sandbox="true"] *) {
+    /* Crisp neutral uppercase KPI labels in Light Mode (preserving colored status badges!) */
+    p.uppercase:not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-amber"]):not([class*="text-blue"]):not([class*="text-indigo"]):not([class*="text-purple"]):not([class*="text-sky"]):not([class*="text-white"]):not([data-theme-preview-sandbox="true"] *),
+    h4.uppercase:not([class*="text-emerald"]):not([class*="text-rose"]):not([class*="text-amber"]):not([class*="text-indigo"]):not([class*="text-purple"]):not([class*="text-white"]):not([data-theme-preview-sandbox="true"] *),
+    span.uppercase:not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-rose"]):not([class*="text-red"]):not([class*="text-amber"]):not([class*="text-blue"]):not([class*="text-indigo"]):not([class*="text-purple"]):not([class*="text-sky"]):not([class*="text-white"]):not([data-theme-preview-sandbox="true"] *) {
       color: #334155 !important;
       opacity: 1 !important;
-    }
-    .recharts-text, .recharts-cartesian-axis-tick-value, .recharts-legend-item-text {
-      fill: #334155 !important;
-      color: #334155 !important;
     }
     label:not([data-theme-preview-sandbox="true"] *),
     label:hover:not([data-theme-preview-sandbox="true"] *),
@@ -7630,9 +7643,13 @@ window.applyGlobalThemeToDOM = (cfg) => {
     }
     `}
 
-    /* FINAL HIGH-PRIORITY LAYER: Crisp White / Brand Contrast Inside ALL Solid Colored, Dark & Gradient Buttons/Badges */
+    /* FINAL HIGH-PRIORITY LAYER: Crisp White / Brand Contrast Inside ALL Solid Dark, Colored & Dark-Gradient Buttons, Cards & Drawers */
     button.bg-slate-900:not([data-theme-preview-sandbox="true"] *),
     button.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
+    button.bg-slate-700:not([data-theme-preview-sandbox="true"] *),
+    button.bg-zinc-900:not([data-theme-preview-sandbox="true"] *),
+    button.bg-gray-900:not([data-theme-preview-sandbox="true"] *),
+    button.bg-black:not([data-theme-preview-sandbox="true"] *),
     a.bg-slate-900:not([data-theme-preview-sandbox="true"] *) {
       background-color: ${cfg.secondaryBtnBg || (isDark ? "#334155" : "#1e293b")} !important;
       color: ${cfg.secondaryBtnText || "#f8fafc"} !important;
@@ -7640,8 +7657,31 @@ window.applyGlobalThemeToDOM = (cfg) => {
     }
     button.bg-slate-900:not([data-theme-preview-sandbox="true"] *) *,
     button.bg-slate-800:not([data-theme-preview-sandbox="true"] *) *,
+    button.bg-slate-700:not([data-theme-preview-sandbox="true"] *) *,
+    button.bg-zinc-900:not([data-theme-preview-sandbox="true"] *) *,
+    button.bg-gray-900:not([data-theme-preview-sandbox="true"] *) *,
+    button.bg-black:not([data-theme-preview-sandbox="true"] *) *,
     a.bg-slate-900:not([data-theme-preview-sandbox="true"] *) * {
       color: ${cfg.secondaryBtnText || "#f8fafc"} !important;
+    }
+    /* Intentional Dark Cards, Digital ID Cards, Icon Badges & Mobile Dark Drawers MUST ALWAYS Have Crisp Light Text! */
+    div.bg-slate-950:not(.fixed):not([data-theme-preview-sandbox="true"] *),
+    div.bg-slate-950:not(.fixed):not([data-theme-preview-sandbox="true"] *) *,
+    div.bg-slate-950\\/95:not([data-theme-preview-sandbox="true"] *),
+    div.bg-slate-950\\/95:not([data-theme-preview-sandbox="true"] *) *,
+    div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *),
+    div.bg-slate-900:not(.fixed):not([data-theme-preview-sandbox="true"] *) *,
+    div.bg-slate-800:not([data-theme-preview-sandbox="true"] *),
+    div.bg-slate-800:not([data-theme-preview-sandbox="true"] *) *,
+    section.bg-slate-900:not([data-theme-preview-sandbox="true"] *),
+    section.bg-slate-900:not([data-theme-preview-sandbox="true"] *) * {
+      color: #f8fafc !important;
+    }
+    /* Preserve dark text on white inner boxes inside dark cards (e.g. QR code white box on Digital Card back!) */
+    div.bg-slate-950 .bg-white, div.bg-slate-950 .bg-white *,
+    div.bg-slate-900 .bg-white, div.bg-slate-900 .bg-white *,
+    [class*="bg-gradient-to-"] .bg-white, [class*="bg-gradient-to-"] .bg-white * {
+      color: #0f172a !important;
     }
     .bg-indigo-600:not([data-theme-preview-sandbox="true"] *), .bg-indigo-600:not([data-theme-preview-sandbox="true"] *) *,
     .bg-indigo-500:not([data-theme-preview-sandbox="true"] *), .bg-indigo-500:not([data-theme-preview-sandbox="true"] *) *,
@@ -7676,21 +7716,51 @@ window.applyGlobalThemeToDOM = (cfg) => {
     .bg-rose-950:not([data-theme-preview-sandbox="true"] *), .bg-rose-950:not([data-theme-preview-sandbox="true"] *) *,
     .bg-purple-950:not([data-theme-preview-sandbox="true"] *), .bg-purple-950:not([data-theme-preview-sandbox="true"] *) *,
     .bg-amber-950:not([data-theme-preview-sandbox="true"] *), .bg-amber-950:not([data-theme-preview-sandbox="true"] *) *,
-    /* Saturated / Dark Gradients ONLY (never pastel from-*-50 gradients!) */
+    /* ALL Saturated & Dark Gradients (including Resident Digital Card from-indigo-950, Hero Dark Cards, etc. — NEVER pastel from-*-50!) */
     [class*="bg-gradient-to-"][class*="from-indigo-500"]:not([class*="from-indigo-500/"]):not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-indigo-500"]:not([class*="from-indigo-500/"]):not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-indigo-600"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-indigo-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-indigo-800"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-indigo-800"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-indigo-900"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-indigo-900"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-indigo-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-indigo-950"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-emerald-500"]:not([class*="from-emerald-500/"]):not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-emerald-500"]:not([class*="from-emerald-500/"]):not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-emerald-600"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-emerald-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-emerald-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-emerald-950"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-rose-500"]:not([class*="from-rose-500/"]):not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-rose-500"]:not([class*="from-rose-500/"]):not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-rose-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-rose-600"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-amber-500"][class*="via-rose-500"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-amber-500"][class*="via-rose-500"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-blue-600"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-blue-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-blue-900"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-blue-900"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-blue-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-blue-950"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-purple-600"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-purple-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-purple-900"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-purple-900"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-purple-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-purple-950"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-violet-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-violet-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-violet-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-violet-950"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-teal-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-teal-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-sky-600"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-sky-600"]:not([data-theme-preview-sandbox="true"] *) *,
+    [class*="bg-gradient-to-"][class*="from-slate-950"]:not([data-theme-preview-sandbox="true"] *),
+    [class*="bg-gradient-to-"][class*="from-slate-950"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-slate-900"]:not([data-theme-preview-sandbox="true"] *),
     [class*="bg-gradient-to-"][class*="from-slate-900"]:not([data-theme-preview-sandbox="true"] *) *,
     [class*="bg-gradient-to-"][class*="from-slate-800"]:not([data-theme-preview-sandbox="true"] *),
