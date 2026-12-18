@@ -493,6 +493,45 @@ setTimeout(() => {
   } catch (_) {}
 }, 0);
 
+window.srinoosDocBelongsToTenant = (doc, tenant) => {
+  if (!doc || !tenant) return false;
+  const hi = String(tenant.id || "").trim();
+  const hn = String(tenant.name || "").trim().toLowerCase();
+  const ownerId = String(tenant.ownerId || tenant.owner_id || "").trim();
+  const dId = String(doc.id || "").trim();
+  const ti = String(doc.tenantId || doc.tenant_id || "").trim();
+  const tn = String(doc.tenantName || doc.tenant_name || doc.tenant || "").trim().toLowerCase();
+  const dOwner = String(doc.ownerId || doc.owner_id || "").trim();
+
+  if (ownerId && dOwner && ownerId !== dOwner) return false;
+
+  // If doc.id explicitly embeds a tenant ID (e.g. doc-aadhaar-t-1797575411392-ndr9h), enforce exact match!
+  const embMatch = dId.match(/(t-\d{10,}-[a-z0-9]+)/i);
+  if (embMatch) {
+    if (hi) return embMatch[1].toLowerCase() === hi.toLowerCase();
+  }
+
+  // If doc carries explicit tenantId, enforce exact match
+  if (ti && hi && ti !== hi) return false;
+
+  // Must match by tenantId or tenantName
+  if (!((ti && hi && ti === hi) || (tn && hn && tn === hn))) return false;
+
+  // Extract reliable creation timestamps from created_at OR embedded epoch ms in IDs
+  const parseTs = (isoStr, idStr) => {
+    const p = isoStr ? Date.parse(isoStr) : NaN;
+    if (!isNaN(p) && p > 1000000000000) return p;
+    const m = String(idStr || "").match(/(?:^|[-_])(1\d{12})(?:$|[-_])/);
+    return m ? Number(m[1]) : NaN;
+  };
+  const tMs = parseTs(tenant.created_at, hi);
+  const dMs = parseTs(doc.created_at, dId);
+  // Reject orphaned documents from older deleted tenants who shared the same name (>12h older than this tenant)
+  if (!embMatch && !isNaN(tMs) && !isNaN(dMs) && dMs < (tMs - 12 * 3600 * 1000)) {
+    return false;
+  }
+  return true;
+};
 window.getTenantPrivateDocs = (tenant, localDocs) => {
   if (!tenant) return [];
   const stEe = (typeof Ee !== "undefined" && Ee?.getState) ? Ee.getState() : {};
@@ -510,17 +549,7 @@ window.getTenantPrivateDocs = (tenant, localDocs) => {
   const byId = new Map();
   pool.forEach(item => {
     if (!item) return;
-    const tn = (item.tenantName || item.tenant_name || item.tenant || "").trim().toLowerCase();
-    const ti = item.tenantId || item.tenant_id || "";
-    const dOwner = item.ownerId || item.owner_id || "";
-    if (ownerId && dOwner && ownerId !== dOwner) return;
-    if (ti && hi && ti !== hi) return;
-    if (!((tn && hn && tn === hn) || (ti && hi && ti === hi))) return;
-    // Exclude orphaned legacy docs from previously deleted tenants who shared the same name (>48h older than this tenant record)
-    if (!ti && tenant.created_at && item.created_at) {
-      const tMs = Date.parse(tenant.created_at), dMs = Date.parse(item.created_at);
-      if (!isNaN(tMs) && !isNaN(dMs) && dMs < (tMs - 48 * 3600 * 1000)) return;
-    }
+    if (!window.srinoosDocBelongsToTenant(item, tenant)) return;
     const resolvedUrl = item.fileUrl || item.file_url || item.url || "";
     const norm = {
       ...item,
@@ -568,8 +597,9 @@ window.fetchTenantDocumentsLive = async (tenant) => {
 
     const fetched = [];
     if (Array.isArray(metaRows) && metaRows.length > 0) {
+      const ownedMetaRows = metaRows.filter(mr => window.srinoosDocBelongsToTenant(mr, tenant));
       const toLoad = [];
-      for (const mr of metaRows) {
+      for (const mr of ownedMetaRows) {
         const cached = existingById.get(mr.id);
         let cachedUrl = cached?.fileUrl || cached?.file_url || cached?.url || "";
         if (cachedUrl) {
@@ -13152,9 +13182,10 @@ function ResidentTenantDetailsCard({tenant:g,user:t,buildingName:myBld,ownerName
     const collected=[];
     try{
       if(tName){
-        const{data:metaRows}=await we.from("documents").select("id,name,type,tenant_name,date").ilike("tenant_name",tName).limit(60);
+        const{data:metaRows}=await we.from("documents").select("id,name,type,tenant_name,date,created_at").ilike("tenant_name",tName).limit(60);
         if(metaRows&&metaRows.length>0){
-          const fullRows=await Promise.all(metaRows.map(async mr=>{
+          const ownedMeta=(window.srinoosDocBelongsToTenant&&(g||t))?metaRows.filter(mr=>window.srinoosDocBelongsToTenant(mr,g||t)):metaRows;
+          const fullRows=await Promise.all(ownedMeta.map(async mr=>{
             try{
               const{data:one}=await we.from("documents").select("id,name,type,tenant_name,date,file_url").eq("id",mr.id).maybeSingle();
               if(!one||!one.file_url)return null;
